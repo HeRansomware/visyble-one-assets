@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kor – Ocakbaşı in Eimsbüttel</title>
+<meta name="robots" content="noindex, nofollow">   <!-- fiktiver Betrieb: nicht in Google -->
+<meta name="theme-color" content="#15110F">
+<style>
+/* Hepta Slab und Schibsted Grotesk (beide OFL), Latin + Latin Extended für türkische Zeichen, eingebettet */
+@font-face{font-family:"Hepta Slab";font-style:normal;font-weight:1 900;font-display:swap;src:url(fonts/hepta-slab-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Hepta Slab";font-style:normal;font-weight:1 900;font-display:swap;src:url(fonts/hepta-slab-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/schibsted-grotesk-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/schibsted-grotesk-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* ============================================================
+   FARBEN: warm, aus dem Grill abgeleitet
+   Kohle, Glut (einziger Akzent), Sumach (Grill-Fläche), Lavaş (Karte), Stein (Nebentext)
+   ============================================================ */
+:root{
+  --coal:#15110F;
+  --ember:#f15a30;
+  --sumach:#5C1F17;              /* Grill-Section, Granatapfel/Sumach */
+  --lavas:#F3EBDF;               /* Karte wie gedrucktes Menü */
+  --ash:#B9AE9F;
+  --ink:#F2EBE1;                 /* aufgehellte Asche für Fließtext auf Kohle */
+  --ash-deep:#4A4038;            /* Nebentext auf Asche-Fläche */
+  --rule:rgba(185,174,159,0.22);
+
+  --font-display:"Hepta Slab", Rockwell, Georgia, serif;
+  --font-text:"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --ease-out:cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press:cubic-bezier(0.23, 1, 0.32, 1);
+  --gutter:clamp(20px, 5vw, 80px);
+  --z-content:2; --z-sticky-cta:20;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: no-preference){ html{scroll-behavior:smooth} }
+body{
+  background:var(--coal);color:var(--ink);
+  font-family:var(--font-text);font-size:1.0625rem;line-height:1.55;
+  -webkit-font-smoothing:antialiased;overflow-x:clip;
+}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}
+.skip-link{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--coal);padding:10px 14px;border-radius:8px;z-index:30}
+.skip-link:focus{top:12px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+h1,h2,h3{font-family:var(--font-display);font-weight:800;letter-spacing:-0.03em;line-height:1;text-wrap:balance}
+h2{font-size:clamp(2rem, 4.6vw, 3.75rem)}
+.glut-temp,.stepper output{font-variant-numeric:tabular-nums}   /* nur live wechselnde Zahlen; tabular macht Kommas breit */
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  appearance:none;border:0;cursor:pointer;text-decoration:none;
+  font-weight:700;font-size:1.0625rem;line-height:1;
+  min-height:56px;padding:0 30px;border-radius:6px;
+  background:var(--ember);color:var(--coal);
+  transition:transform 160ms var(--ease-press), filter 160ms ease;
+}
+.btn:active{transform:scale(0.97)}
+@media (hover:hover) and (pointer:fine){ .btn:hover{filter:brightness(1.1)} }
+
+/* ============================================================
+   NAV
+   ============================================================ */
+.nav-bar{
+  position:relative;z-index:var(--z-content);
+  display:flex;align-items:center;gap:36px;height:72px;padding:0 var(--gutter);
+}
+.nav-brand{display:flex;align-items:baseline;gap:12px;text-decoration:none;margin-right:auto}
+.nav-brand-name{font-family:var(--font-display);font-weight:900;font-size:1.625rem;letter-spacing:-0.03em}
+.nav-brand-sub{font-size:0.9375rem;color:var(--ash)}
+.nav-links{display:flex;gap:30px;list-style:none;padding:0}
+.nav-links a{text-decoration:none;color:var(--ash);padding:10px 0;transition:color 160ms ease}
+.nav-phone{font-weight:700;text-decoration:none;white-space:nowrap;padding:10px 0}
+@media (hover:hover) and (pointer:fine){ .nav-links a:hover{color:var(--ink)} }
+
+/* ============================================================
+   HERO – Signature: Glut, die sich anfachen lässt
+   ============================================================ */
+.hero-wrapper{
+  position:relative;min-height:max(100svh, 720px);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.hero-glut{position:absolute;left:0;right:0;bottom:0;height:60%;width:100%;pointer-events:none}
+.hero-content{
+  position:relative;z-index:var(--z-content);flex:1;
+  display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);column-gap:clamp(24px,4vw,64px);
+  align-items:end;
+  padding:clamp(24px,6vh,72px) var(--gutter) clamp(230px, 33vh, 320px);
+}
+.hero-headline{font-size:clamp(2.75rem, 7.2vw, 6rem);font-weight:900}
+.hero-headline .line{display:block;overflow:hidden;padding-bottom:0.12em;margin-bottom:-0.12em}
+.hero-headline .line > span{display:block;animation:line-rise 1000ms var(--ease-out) backwards}
+.hero-headline .line:nth-child(2) > span{animation-delay:90ms}
+@keyframes line-rise{from{transform:translateY(112%)}to{transform:none}}
+@keyframes soft-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero-lede{margin-top:clamp(18px,3vh,28px);max-width:35rem;font-size:1.1875rem;color:var(--ash);text-wrap:pretty;animation:soft-in 800ms 380ms var(--ease-out) backwards}
+.hero-actions{margin-top:clamp(22px,3.5vh,34px);display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;animation:soft-in 800ms 480ms var(--ease-out) backwards}
+.hero-status{font-size:1rem;line-height:1.4}
+.hero-status strong{display:block;font-weight:700}
+.hero-status span{color:var(--ash)}
+.hero-status a{white-space:nowrap}
+
+.glut-readout{justify-self:end;text-align:right;animation:soft-in 800ms 900ms var(--ease-out) backwards}
+.glut-temp{display:block;font-family:var(--font-display);font-weight:900;letter-spacing:-0.03em;line-height:0.9;font-size:clamp(2.75rem,5.4vw,4.75rem);color:var(--ember)}
+.glut-label{display:block;font-size:1rem;color:var(--ash);margin-top:6px;max-width:16rem;margin-left:auto;min-height:3em;text-wrap:balance}
+
+.hero-facts{
+  position:relative;z-index:var(--z-content);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:0 var(--gutter);border-top:1px solid var(--rule);background:var(--coal);
+}
+.hero-fact{padding:18px 24px 22px 0}
+.hero-fact + .hero-fact{padding-left:24px;border-left:1px solid var(--rule)}
+.hero-fact dt{font-size:0.875rem;color:var(--ash)}
+.hero-fact dd{font-weight:700;line-height:1.3;margin-top:2px}
+.hero-fact small{display:block;font-weight:400;font-size:0.875rem;color:var(--ash)}
+
+/* ============================================================
+   VOM SPIESS – horizontaler Scroll-Scrub: die Karte steckt am Spieß
+   ============================================================ */
+.skewer-wrapper{position:relative}
+.skewer-sticky{
+  position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,6vh,64px);
+  padding:clamp(24px,5vh,56px) 0;
+}
+.skewer-head{padding:0 var(--gutter);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px clamp(24px,4vw,64px);align-items:end}
+.skewer-head p{color:var(--ash);max-width:34rem}
+.skewer-track{
+  position:relative;display:flex;list-style:none;margin:0;
+  padding:0 var(--gutter) 0 calc(var(--gutter) + 56px);
+  width:max-content;will-change:transform;
+}
+.skewer-track::before{ /* der Spieß: flacher Stahl, läuft durch alle Stücke */
+  content:"";position:absolute;left:calc(var(--gutter) - 6px);right:calc(var(--gutter) - 40px);top:25px;height:6px;border-radius:3px;
+  background:linear-gradient(180deg, #dfe5e6, var(--ash) 45%, #727b7e);
+  clip-path:polygon(0 0, calc(100% - 46px) 0, 100% 50%, calc(100% - 46px) 100%, 0 100%);
+}
+.skewer-track::after{ /* Griffring */
+  content:"";position:absolute;left:calc(var(--gutter) - 34px);top:12px;width:32px;height:32px;border-radius:50%;
+  border:5px solid var(--ash);
+}
+.skewer-item{position:relative;width:clamp(270px, 25vw, 360px);padding-right:44px}
+.skewer-meat{height:56px;display:flex;align-items:center;gap:5px}
+.chunk{
+  display:block;flex:none;
+  background:linear-gradient(180deg, #33201a, #5c2614 62%, #9a3a18);
+  box-shadow:inset 0 -6px 9px rgba(241,90,48,0.5), inset 0 2px 3px rgba(0,0,0,0.5);
+}
+.chunk.is-dark{background:linear-gradient(180deg, #1c1722, #2c2033 60%, #54261f)}
+.chunk.is-ember{background:linear-gradient(180deg, #7a2a14, #c24a22 70%, #f15a30)}
+.chunk.is-tile{background:linear-gradient(180deg, #26300f, #3f5019 65%, #5a4a1c)}   /* Spitzpaprika statt Türkis */
+.skewer-item h3{margin-top:26px;font-size:clamp(1.625rem,2.6vw,2.25rem)}
+.skewer-item p{margin-top:10px;color:var(--ash);font-size:1rem;max-width:17.5rem}
+.skewer-price{display:block;margin-top:14px;font-family:var(--font-display);font-weight:800;font-size:1.375rem;color:var(--ember)}
+.skewer-foot{padding:0 var(--gutter);color:var(--ash);font-size:1rem;max-width:calc(46rem + var(--gutter) * 2)}
+
+/* ohne Scrub (schmal oder Reduced Motion): normale Liste */
+.skewer-wrapper.is-static .skewer-sticky{position:static;height:auto;overflow:visible;padding:clamp(64px,10vh,110px) 0}
+.skewer-wrapper.is-static .skewer-track{flex-direction:column;width:auto;padding:0 var(--gutter);gap:34px;transform:none !important}
+.skewer-wrapper.is-static .skewer-track::before,
+.skewer-wrapper.is-static .skewer-track::after{display:none}
+.skewer-wrapper.is-static .skewer-item{width:auto;padding-right:0}
+.skewer-wrapper.is-static .skewer-item h3{margin-top:14px}
+.skewer-wrapper.is-static .skewer-meat{position:relative;height:44px;transform:scale(0.8);transform-origin:0 50%}
+.skewer-wrapper.is-static .skewer-meat::before{content:"";position:absolute;left:-14px;right:-40px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--ash);z-index:-1}
+.skewer-wrapper.is-static .skewer-head{grid-template-columns:minmax(0,1fr)}
+/* schmal: Spieße waagerecht wischen, Seite scrollt normal weiter */
+.skewer-wrapper.is-static.is-swipe .skewer-track{
+  flex-direction:row;gap:20px;overflow-x:auto;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;scroll-padding-inline:var(--gutter);
+  padding:0 var(--gutter) 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.skewer-wrapper.is-swipe .skewer-track::-webkit-scrollbar{display:none}
+.skewer-wrapper.is-static.is-swipe .skewer-item{flex:0 0 min(78vw, 300px);scroll-snap-align:start}   /* nächste Karte schaut rein = Wisch-Hinweis */
+.skewer-wrapper.is-static.is-swipe .skewer-sticky{gap:28px}
+.skewer-swipe-hint{display:none;padding:0 var(--gutter);font-size:0.9375rem;color:var(--ash)}
+.skewer-wrapper.is-swipe .skewer-swipe-hint{display:block}
+
+/* ============================================================
+   KARTE – Asche-Fläche, echte HTML-Karte mit Preisen
+   ============================================================ */
+.menu-wrapper{background:var(--lavas);color:var(--coal);padding:clamp(72px,12vh,140px) var(--gutter)}
+.menu-head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px clamp(24px,4vw,64px);align-items:end}
+.menu-head p{color:var(--ash-deep);max-width:34rem}
+.menu-grid{margin-top:clamp(32px,6vh,64px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,6vh,64px) clamp(32px,6vw,112px)}
+.menu-group h3{font-size:1.5rem;padding-bottom:12px;border-bottom:2px solid var(--coal)}
+.menu-list{list-style:none;padding:0}
+.menu-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:14px 0;border-bottom:1px solid rgba(21,17,15,0.16)}
+.menu-name{font-weight:700;font-size:1.125rem}
+.menu-price{font-weight:700;font-size:1.125rem;text-align:right}
+.menu-note{grid-column:1 / -1;font-size:0.9688rem;color:var(--ash-deep);max-width:28rem}
+.menu-foot{margin-top:clamp(28px,5vh,44px);font-size:1rem;color:var(--ash-deep);max-width:46rem}
+
+/* ============================================================
+   DER GRILL – Kachel-Fläche, Vertrauen
+   ============================================================ */
+.grill-wrapper{background:var(--sumach);color:var(--ink);padding:clamp(72px,12vh,140px) var(--gutter)}
+/* Aufbau: Totale → Text | Fakten → zwei Detailbilder → Stimmen */
+.grill-hero{margin:0 0 clamp(40px,6vh,72px);border-radius:6px;overflow:hidden;aspect-ratio:1164 / 500;background:#3a1410}
+.grill-hero img{display:block;width:100%;height:100%;object-fit:cover}
+.grill-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,5vw,96px);align-items:end}
+.grill-text p{margin-top:18px;font-size:1.125rem;max-width:31rem}
+.grill-facts{list-style:none;padding:0;margin:0}
+.grill-facts li{padding:12px 0;border-top:1px solid rgba(242,235,225,0.25);font-weight:700}
+.grill-facts span{display:block;font-weight:400;font-size:0.9688rem;color:#E3CFC4}
+/* Bilder: Querformat, groß + kleiner versetzt darunter */
+.grill-photos{margin-top:clamp(40px,6vh,72px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
+.photo{margin:0;border-radius:6px;overflow:hidden;background:#3a1410}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.photo{aspect-ratio:16 / 10}
+.voices{margin-top:clamp(48px,8vh,96px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px)}
+.voice{border-top:2px solid var(--ink);padding-top:16px}
+.voice blockquote{font-size:1.1875rem;line-height:1.4;font-weight:600;text-wrap:pretty}
+.voice figcaption{margin-top:12px;font-size:0.9375rem;color:#E3CFC4}
+
+/* ============================================================
+   RESERVIEREN
+   ============================================================ */
+.reserve-wrapper{padding:clamp(72px,12vh,140px) var(--gutter);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px clamp(24px,5vw,96px)}
+.reserve-slogan{margin-top:14px;font-family:var(--font-display);font-weight:800;letter-spacing:-0.02em;line-height:1.15;font-size:clamp(1.25rem,2vw,1.625rem);color:var(--ember)}
+.reserve-form{margin-top:clamp(24px,4vh,40px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;max-width:44rem}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field--full{grid-column:1 / -1}
+.field label,.field legend{font-size:0.9375rem;font-weight:700;padding:0}
+fieldset.field{border:0;padding:0;margin:0}
+.field input,.field select{
+  min-height:52px;padding:0 14px;border-radius:6px;font-size:1.0625rem;width:100%;
+  background:#1E1916;border:1.5px solid var(--rule);color-scheme:dark;
+}
+.field input:focus-visible,.field select:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.stepper{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;min-height:52px;border:1.5px solid var(--rule);border-radius:6px;background:#1E1916}
+.stepper button{appearance:none;background:none;border:0;cursor:pointer;height:100%;min-height:49px;font-size:1.5rem;font-weight:700;line-height:1;transition:transform 160ms var(--ease-press)}
+.stepper button:active{transform:scale(0.9)}
+.stepper button:disabled{opacity:0.35;cursor:default}
+.stepper output{text-align:center;font-weight:700;font-size:1.125rem}
+.seat-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.seat-choice label{
+  display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:64px;padding:10px 14px;border-radius:6px;cursor:pointer;
+  border:1.5px solid var(--rule);background:#1E1916;font-weight:700;font-size:1.0625rem;
+  transition:background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.seat-choice label small{font-weight:400;font-size:0.9063rem;color:var(--ash);transition:color 180ms ease}
+.seat-choice{position:relative}
+.seat-choice input{position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
+.seat-choice input:checked + label{background:var(--ink);color:var(--coal);border-color:var(--ink)}
+.seat-choice input:checked + label small{color:var(--ash-deep)}
+.seat-choice input:focus-visible + label{outline:2px solid var(--ink);outline-offset:3px}
+.reserve-hint{grid-column:1 / -1;font-size:0.9688rem;color:var(--ash)}
+.reserve-hint:empty{position:absolute}   /* leer: keine eigene Grid-Zeile, aria-live bleibt erhalten */
+.reserve-submit{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
+.reserve-submit p{font-size:0.9375rem;color:var(--ash);max-width:22rem;line-height:1.35}
+.reserve-done{grid-column:1 / -1;padding:18px 20px;border-radius:6px;background:var(--ink);color:var(--coal);font-weight:700}
+.reserve-done[hidden]{display:none}
+
+.seat-plan{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:6px;background:#1A1512}
+.seat-plan .counter{fill:none;stroke:#3D342E;stroke-width:12;stroke-linejoin:round}
+.seat-plan .grill{fill:var(--ember)}
+.seat-plan .seat,.seat-plan .table{fill:#3D342E;transition:fill 260ms ease}
+.seat-plan[data-pref="grill"] .seat{fill:var(--ink)}
+.seat-plan[data-pref="tisch"] .table{fill:var(--ember)}
+.seat-plan text{font-family:var(--font-text);font-size:11px;fill:var(--ash)}
+.seat-plan .grill-label{fill:var(--coal);font-weight:700}
+.visit h3{font-size:1.5rem}
+.visit-caption{font-size:0.9375rem;color:var(--ash);margin-top:10px}
+.visit address{font-style:normal;margin-top:28px;font-size:1.125rem;line-height:1.45}
+.visit address a{font-weight:700;text-underline-offset:4px}
+.hours{margin-top:22px;width:100%;border-collapse:collapse}
+.hours th,.hours td{text-align:left;padding:11px 0;border-top:1px solid var(--rule);font-weight:400}
+.hours td{text-align:right}
+.hours tr.is-today th,.hours tr.is-today td{font-weight:700;color:var(--ember)}
+
+/* ============================================================
+   FOOTER – Glut-Fläche
+   ============================================================ */
+.site-footer{background:var(--ember);color:var(--coal);padding:clamp(40px,7vh,72px) var(--gutter) 28px}
+.footer-mark{font-family:var(--font-display);font-weight:900;letter-spacing:-0.05em;line-height:0.78;font-size:clamp(6rem,26vw,22rem)}
+.footer-meta{margin-top:clamp(28px,5vh,48px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(20px,3vw,48px);font-size:0.9375rem;line-height:1.5;font-weight:500}
+.footer-meta a{text-underline-offset:3px}
+
+/* ============================================================
+   MOBILE-STICKY-CTA
+   ============================================================ */
+.sticky-cta{
+  position:fixed;left:0;right:0;bottom:0;z-index:var(--z-sticky-cta);
+  display:none;gap:10px;padding:10px 14px 12px;background:var(--coal);border-top:1px solid var(--rule);
+  transform:translateY(105%);transition:transform 360ms var(--ease-out);
+}
+.sticky-cta.is-visible{transform:none}
+.sticky-cta .btn{flex:1;min-height:52px;padding:0 14px}
+.sticky-cta .btn--ghost{flex:0 0 auto;background:none;color:var(--ink);border:1.5px solid var(--ink)}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1000px){
+  .nav-links{display:none}
+  .hero-content{grid-template-columns:minmax(0,1fr);row-gap:28px;padding-bottom:clamp(210px, 30vh, 300px)}
+  .glut-readout{justify-self:start;text-align:left}
+  .glut-label{margin-left:0;min-height:0}
+  .hero-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-fact:nth-child(3){padding-left:0;border-left:0}
+  .hero-fact:nth-child(n+3){border-top:1px solid var(--rule)}
+  .menu-head{grid-template-columns:minmax(0,1fr)}
+  .grill-grid{grid-template-columns:minmax(0,1fr);align-items:start}
+  .grill-hero{aspect-ratio:16 / 10}   /* schmaler: etwas höher, damit Theke und Gäste erkennbar bleiben */
+  .voices{grid-template-columns:minmax(0,1fr)}
+  .reserve-wrapper{grid-template-columns:minmax(0,1fr)}
+  .footer-meta{grid-template-columns:minmax(0,1fr)}
+  .seat-plan{max-width:30rem}
+}
+@media (max-width: 760px){
+  .site-footer{padding-bottom:calc(28px + 76px)}   /* Platz für die Sticky-CTA, Footer-Farbe läuft durch */
+  .sticky-cta{display:flex}
+  .nav-brand-sub{display:none}
+  .menu-grid{grid-template-columns:minmax(0,1fr)}
+  .grill-photos{grid-template-columns:minmax(0,1fr)}
+  .reserve-form{grid-template-columns:minmax(0,1fr)}
+  .hero-lede{font-size:1.0625rem}
+}
+@media (prefers-reduced-motion: reduce){
+  .hero-headline .line > span,.hero-lede,.hero-actions,.glut-readout{animation:none}
+  .sticky-cta{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+<main id="inhalt">
+
+<!-- ================= HERO ================= -->
+<section class="hero-wrapper" id="start" aria-labelledby="hero-title">
+  <header class="nav-bar">
+    <a class="nav-brand" href="#start" aria-label="Kor, Startseite">
+      <span class="nav-brand-name">Kor</span>
+      <span class="nav-brand-sub">Ocakbaşı in Eimsbüttel</span>
+    </a>
+    <nav aria-label="Hauptnavigation">
+      <ul class="nav-links">
+        <li><a href="#spiess">Vom Spieß</a></li>
+        <li><a href="#karte">Karte</a></li>
+        <li><a href="#grill">Der Grill</a></li>
+        <li><a href="#reservieren">Reservieren</a></li>
+      </ul>
+    </nav>
+    <a class="nav-phone num" href="tel:+4940000000">040 000 00 00</a>
+  </header>
+
+  <!-- Signature: Kohlebett. Rein dekorativ fürs AT. -->
+  <canvas class="hero-glut" id="glut" aria-hidden="true"></canvas>
+
+  <div class="hero-content">
+    <div class="hero-copy">
+      <h1 class="hero-headline" id="hero-title">
+        <span class="line"><span>Hier sitzt du</span></span>
+        <span class="line"><span>am Feuer.</span></span>
+      </h1>
+      <p class="hero-lede">
+        Ocakbaşı heißt: am Herd. Vierzehn Plätze rund um den Holzkohlegrill, der Usta steht dir gegenüber,
+        und dein Spieß geht von der Glut direkt auf deinen Teller.
+      </p>
+      <div class="hero-actions">
+        <a class="btn" href="#reservieren">Platz reservieren</a>
+        <p class="hero-status"><strong id="status-text">Dienstag bis Sonntag ab 17 Uhr</strong><span>Küche bis 22:30 Uhr. Oder anrufen: <a class="num" href="tel:+4940000000">040 000 00 00</a></span></p>
+      </div>
+    </div>
+    <div class="glut-readout" id="glut-readout" aria-hidden="true">
+      <span class="glut-temp num" id="glut-temp">430 °C</span>
+      <span class="glut-label" id="glut-label">Fahr über die Kohlen. Luft facht die Glut an.</span>
+    </div>
+  </div>
+</section>
+
+<dl class="hero-facts">
+  <div class="hero-fact"><dt>Adresse</dt><dd>Musterstraße 21, Eimsbüttel<small>4 Minuten von der U Osterstraße</small></dd></div>
+  <div class="hero-fact"><dt>Spieße</dt><dd class="num">14 bis 24 €<small>mit Lavaş, Grillgemüse und Salat</small></dd></div>
+  <div class="hero-fact"><dt>Küche</dt><dd>Halal, ohne Alkohol<small>Ayran, Şalgam, hausgemachte Limonade</small></dd></div>
+  <div class="hero-fact"><dt>Bewertungen</dt><dd class="num">4,8 von 5<small>aus 342 Google-Bewertungen</small></dd></div>
+</dl>
+
+<!-- ================= VOM SPIESS ================= -->
+<section class="skewer-wrapper" id="spiess" aria-labelledby="skewer-title">
+  <div class="skewer-sticky">
+    <div class="skewer-head">
+      <h2 id="skewer-title">Vom Spieß</h2>
+      <p>Sieben Spieße, alle über Holzkohle, alle auf Bestellung. Das Hack für Adana und Urfa schneiden wir von Hand mit dem Zırh, dem großen Wiegemesser.</p>
+    </div>
+    <p class="skewer-swipe-hint" aria-hidden="true">Wisch durch alle sieben →</p>
+    <ol class="skewer-track" id="skewer-track">
+      <li class="skewer-item"><div class="skewer-meat" data-kind="adana"></div><h3>Adana</h3><p>Lamm, von Hand gehackt, mit Schwanzfett und scharfer Paprika. Der Maßstab für jeden Ocakbaşı.</p><span class="skewer-price num">19 €</span></li>
+      <li class="skewer-item"><div class="skewer-meat" data-kind="urfa"></div><h3>Urfa</h3><p>Derselbe Spieß ohne Schärfe. Nur Lamm, Salz und milde Paprika.</p><span class="skewer-price num">19 €</span></li>
+      <li class="skewer-item"><div class="skewer-meat" data-kind="sis"></div><h3>Kuzu Şiş</h3><p>Würfel aus dem Lammrücken, über Nacht in Milch und Zwiebelsaft eingelegt.</p><span class="skewer-price num">24 €</span></li>
+      <li class="skewer-item"><div class="skewer-meat" data-kind="kanat"></div><h3>Tavuk Kanat</h3><p>Hähnchenflügel in Joghurt und Paprikamark, außen knusprig, innen saftig.</p><span class="skewer-price num">16 €</span></li>
+      <li class="skewer-item"><div class="skewer-meat" data-kind="ciger"></div><h3>Ciğer Şiş</h3><p>Lammleber in kleinen Würfeln, kurz und heiß gegrillt. Dazu Kreuzkümmel und Zwiebeln.</p><span class="skewer-price num">17 €</span></li>
+      <li class="skewer-item"><div class="skewer-meat" data-kind="patlican"></div><h3>Patlıcan Kebap</h3><p>Aubergine und Lammhack im Wechsel. Die Aubergine nimmt Rauch und Fett auf.</p><span class="skewer-price num">21 €</span></li>
+      <li class="skewer-item"><div class="skewer-meat" data-kind="sebze"></div><h3>Sebze Şiş</h3><p>Paprika, Zwiebel, Pilze und Tomate. Vegetarisch, auf einem eigenen Rost gegrillt.</p><span class="skewer-price num">14 €</span></li>
+    </ol>
+    <p class="skewer-foot">Zu jedem Spieß gehören warmes Lavaş, gegrillte Tomate und Spitzpaprika und ein Zwiebelsalat mit Sumach.</p>
+  </div>
+</section>
+
+<!-- ================= KARTE ================= -->
+<section class="menu-wrapper" id="karte" aria-labelledby="menu-title">
+  <div class="menu-head">
+    <h2 id="menu-title">Der Rest der Karte</h2>
+    <p>Kurz gehalten, damit alles frisch bleibt. Meze stellen wir in die Mitte, zum Teilen.</p>
+  </div>
+  <div class="menu-grid">
+    <div class="menu-group">
+      <h3>Meze</h3>
+      <ul class="menu-list">
+        <li class="menu-row"><span class="menu-name">Ezme</span><span class="menu-price num">6 €</span><span class="menu-note">Tomate, Paprika, Petersilie und Granatapfelsirup, fein gehackt und scharf</span></li>
+        <li class="menu-row"><span class="menu-name">Haydari</span><span class="menu-price num">6 €</span><span class="menu-note">Abgetropfter Joghurt mit Knoblauch, Dill und Minze</span></li>
+        <li class="menu-row"><span class="menu-name">Közlenmiş Patlıcan</span><span class="menu-price num">7 €</span><span class="menu-note">Aubergine, direkt in der Glut gegart, mit Olivenöl und Zitrone</span></li>
+        <li class="menu-row"><span class="menu-name">Gavurdağı Salatası</span><span class="menu-price num">8 €</span><span class="menu-note">Tomate, Gurke, Walnuss, Sumach, Granatapfel</span></li>
+        <li class="menu-row"><span class="menu-name">Atom</span><span class="menu-price num">6 €</span><span class="menu-note">Joghurt mit in Butter gerösteten Chilischoten. Sehr scharf.</span></li>
+      </ul>
+    </div>
+    <div class="menu-group">
+      <h3>Aus dem Ofen</h3>
+      <ul class="menu-list">
+        <li class="menu-row"><span class="menu-name">Lahmacun</span><span class="menu-price num">7 €</span><span class="menu-note">Dünner Teig mit gewürztem Lammhack, pro Stück, mit Petersilie und Zitrone</span></li>
+        <li class="menu-row"><span class="menu-name">İçli Köfte</span><span class="menu-price num">9 €</span><span class="menu-note">Bulgurhülle, gefüllt mit Hack und Walnuss, zwei Stück</span></li>
+        <li class="menu-row"><span class="menu-name">Lavaş extra</span><span class="menu-price num">2 €</span><span class="menu-note">Frisch aufgeblasen aus dem Steinofen</span></li>
+      </ul>
+      <h3 style="margin-top:36px">Süßes</h3>
+      <ul class="menu-list">
+        <li class="menu-row"><span class="menu-name">Künefe</span><span class="menu-price num">9 €</span><span class="menu-note">Engelshaar mit Käse, im Kupferpfännchen gebacken. Dauert 15 Minuten.</span></li>
+        <li class="menu-row"><span class="menu-name">Katmer</span><span class="menu-price num">10 €</span><span class="menu-note">Hauchdünner Teig mit Pistazie und Kaymak</span></li>
+      </ul>
+    </div>
+    <div class="menu-group">
+      <h3>Getränke</h3>
+      <ul class="menu-list">
+        <li class="menu-row"><span class="menu-name">Ayran</span><span class="menu-price num">3,50 €</span><span class="menu-note">Hausgemacht, aus der Kupferschale mit Schaum</span></li>
+        <li class="menu-row"><span class="menu-name">Şalgam</span><span class="menu-price num">3,50 €</span><span class="menu-note">Fermentierter Saft aus schwarzer Möhre, mild oder scharf</span></li>
+        <li class="menu-row"><span class="menu-name">Limonade</span><span class="menu-price num">5 €</span><span class="menu-note">Zitrone und Minze oder Granatapfel</span></li>
+      </ul>
+    </div>
+    <div class="menu-group">
+      <h3>Danach</h3>
+      <ul class="menu-list">
+        <li class="menu-row"><span class="menu-name">Çay</span><span class="menu-price num">2 €</span><span class="menu-note">Schwarzer Tee im Glas. Nach dem Essen geht der erste aufs Haus.</span></li>
+        <li class="menu-row"><span class="menu-name">Türk Kahvesi</span><span class="menu-price num">3,50 €</span><span class="menu-note">Im Cezve auf heißem Sand gekocht</span></li>
+      </ul>
+    </div>
+  </div>
+  <p class="menu-foot">Alle Preise in Euro inklusive Mehrwertsteuer. Allergene und Zusatzstoffe stehen in der Karte am Tisch.</p>
+</section>
+
+<!-- ================= DER GRILL ================= -->
+<section class="grill-wrapper" id="grill" aria-labelledby="grill-title">
+  <figure class="grill-hero"><img src="img/grill-raum.webp" width="1164" height="500" loading="lazy" alt="Gastraum mit Backsteinwänden: Holzkohlegrill in der Mitte einer U-förmigen Holztheke, Gäste auf Hockern rundherum, der Grillmeister wendet Spieße"></figure>
+  <div class="grill-grid">
+    <div class="grill-text">
+      <h2 id="grill-title">Der Grill steht in der Mitte</h2>
+      <p>Es gibt keine Küche hinter einer Tür. Was du bestellst, siehst du entstehen: wie das Hack auf den Spieß kommt, wann er gedreht wird, wann er fertig ist. Wer am Grill sitzt, bekommt ihn als Erster.</p>
+    </div>
+    <ul class="grill-facts">
+        <li>Nur Holzkohle<span>Kein Gas, keine Briketts. Angefeuert wird ab 15 Uhr.</span></li>
+        <li>Halal-zertifiziertes Fleisch<span>Lamm und Rind vom zertifizierten Schlachter, das Zertifikat hängt an der Theke.</span></li>
+        <li>Ein Usta, ein Grill<span>Usta Mehmet steht seit 22 Jahren am Ocak, die ersten zwölf davon in Adana.</span></li>
+      </ul>
+  </div>
+  <div class="grill-photos">
+      <figure class="photo"><img src="img/grill-spiesse.webp" width="1344" height="756" loading="lazy" alt="Hände des Grillmeisters drehen Adana-Spieße über glühender Holzkohle, Rauch steigt auf"></figure>
+      <figure class="photo"><img src="img/theke-meze.webp" width="1344" height="756" loading="lazy" alt="Holztheke von oben: Kupferteller mit Lavaş, Schalen mit Ezme, Haydari, Auberginenpüree, Zwiebelsalat und gegrillten Paprika, dazu ein Glas Çay"></figure>
+  </div>
+  <div class="voices">
+    <figure class="voice">
+      <blockquote>„Der Adana schmeckt wie bei meinem Onkel in Adana, und das sage ich selten.“</blockquote>
+      <figcaption>Serkan A., Stammgast seit der Eröffnung</figcaption>
+    </figure>
+    <figure class="voice">
+      <blockquote>„Am Grill sitzen ist das halbe Essen. Unbedingt die Plätze an der Theke nehmen.“</blockquote>
+      <figcaption>Lena M., Google-Bewertung</figcaption>
+    </figure>
+    <figure class="voice">
+      <blockquote>„Online reserviert, zehn Minuten später kam der Rückruf. So einfach kann das sein.“</blockquote>
+      <figcaption>Jonas K., Eimsbüttel</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= RESERVIEREN ================= -->
+<section class="reserve-wrapper" id="reservieren" aria-labelledby="reserve-title">
+  <div>
+    <h2 id="reserve-title">Platz reservieren</h2>
+    <p class="reserve-slogan">Mach den Abend zur Kor-Memory.</p>
+    <form class="reserve-form" id="reserve-form" novalidate>
+      <div class="field">
+        <label for="r-date">Datum</label>
+        <input id="r-date" name="date" type="date" required>
+      </div>
+      <div class="field">
+        <label for="r-time">Uhrzeit</label>
+        <select id="r-time" name="time"></select>
+      </div>
+      <div class="field">
+        <label id="r-people-label" for="r-people-out">Personen</label>
+        <div class="stepper" role="group" aria-labelledby="r-people-label">
+          <button type="button" id="r-minus" aria-label="Eine Person weniger">−</button>
+          <output id="r-people-out" class="num" aria-live="polite">2</output>
+          <button type="button" id="r-plus" aria-label="Eine Person mehr">+</button>
+        </div>
+      </div>
+      <fieldset class="field">
+        <legend>Wo möchtest du sitzen?</legend>
+        <div class="seat-choice">
+          <input type="radio" name="seat" id="r-seat-grill" value="grill" checked>
+          <label for="r-seat-grill">Am Grill<small>Theke, 14 Plätze</small></label>
+          <input type="radio" name="seat" id="r-seat-tisch" value="tisch">
+          <label for="r-seat-tisch">Am Tisch<small>5 Tische, bis 8 Personen</small></label>
+        </div>
+      </fieldset>
+      <p class="reserve-hint" id="reserve-hint" aria-live="polite"></p>
+      <div class="field">
+        <label for="r-name">Name</label>
+        <input id="r-name" name="name" type="text" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="r-tel">Telefon</label>
+        <input id="r-tel" name="tel" type="tel" autocomplete="tel" inputmode="tel" required>
+      </div>
+      <div class="reserve-submit">
+        <button class="btn" type="submit">Reservierung anfragen</button>
+        <p>Wir bestätigen per Anruf oder SMS, meist innerhalb einer Stunde.</p>
+      </div>
+      <p class="reserve-done" id="reserve-done" role="status" hidden></p>
+    </form>
+  </div>
+
+  <div class="visit">
+    <h3>So sitzt du</h3>
+    <svg class="seat-plan" id="seat-plan" data-pref="grill" viewBox="0 0 380 236" role="img" aria-label="Sitzplan: Theke mit 14 Plätzen rund um den Grill, daneben fünf Tische" style="margin-top:14px">
+      <!-- Theke als U um den Grill -->
+      <path class="counter" d="M36 52 H176 V184 H36"/>
+      <rect class="grill" x="40" y="86" width="96" height="64" rx="4"/>
+      <text class="grill-label" x="88" y="122" text-anchor="middle">Grill</text>
+      <g id="seats"></g>
+      <rect class="table" x="252" y="34" width="46" height="46" rx="6"/>
+      <rect class="table" x="314" y="34" width="46" height="46" rx="6"/>
+      <rect class="table" x="252" y="100" width="108" height="38" rx="6"/>
+      <rect class="table" x="252" y="158" width="46" height="46" rx="6"/>
+      <rect class="table" x="314" y="158" width="46" height="46" rx="6"/>
+      <text x="306" y="226" text-anchor="middle">Tische</text>
+    </svg>
+    <p class="visit-caption" id="seat-caption">Hell markiert: die Plätze an der Theke.</p>
+    <address>
+      Kor Ocakbaşı<br>Musterstraße 21<br>20259 Hamburg<br>
+      <a class="num" href="tel:+4940000000">040 000 00 00</a>
+    </address>
+    <table class="hours" id="hours">
+      <caption class="visually-hidden">Öffnungszeiten</caption>
+      <tbody>
+        <tr data-day="1"><th scope="row">Montag</th><td>Ruhetag</td></tr>
+        <tr data-day="2"><th scope="row">Dienstag bis Donnerstag</th><td class="num">17 bis 23 Uhr</td></tr>
+        <tr data-day="5"><th scope="row">Freitag und Samstag</th><td class="num">17 bis 24 Uhr</td></tr>
+        <tr data-day="0"><th scope="row">Sonntag</th><td class="num">16 bis 22 Uhr</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-mark" aria-hidden="true">Kor</div>
+  <div class="footer-meta">
+    <p>„Kor“ ist das türkische Wort für glühende Kohle.</p>
+    <p>Fiktiver Betrieb, Design-Demo von VISYBLE ONE. Namen, Adresse, Telefonnummer, Preise, Bewertungen und Stimmen sind erfunden.</p>
+    <p><a href="#start">Nach oben</a><br><a href="https://visybleone.de/impressum">Impressum</a><br><a href="https://visybleone.de/datenschutz">Datenschutz</a></p>   <!-- Demo liegt unter visybleone.de → dessen Rechtstexte gelten -->
+  </div>
+</footer>
+
+<div class="sticky-cta" id="sticky-cta">
+  <a class="btn" href="#reservieren">Platz reservieren</a>
+  <a class="btn btn--ghost" href="tel:+4940000000" aria-label="Anrufen, 040 000 00 00">Anrufen</a>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function mulberry32(seed){
+    return () => {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ============================================================
+     GLUT (Signature)
+     Jedes Kohlestück hat eine Hitze 0..1:
+       Grundglut + langsames Pulsieren + "angefacht" (e).
+     Mausbewegung = Luftzug: e steigt bei nahen Kohlen und klingt wieder ab.
+     Heiße Kohlen werfen Funken.
+     ============================================================ */
+  const hero = $('start'), cv = $('glut'), ctx = cv.getContext('2d');
+  const tempEl = $('glut-temp'), labelEl = $('glut-label');
+  let W = 0, H = 0, dpr = 1, coals = [], sparks = [];
+  let heroVisible = true, running = false, lastFrame = 0, lastFan = 0, lastReadout = 0;
+
+  // Farbverlauf der Hitze: verkohlt, dunkelrot, Glut (Wada Peach Red), hellgelb
+  const RAMP = [[0,[24,18,17]],[0.25,[92,24,10]],[0.5,[190,54,14]],[0.75,[241,90,48]],[1,[255,200,120]]];
+  function heatColor(h){
+    h = clamp(h, 0, 1);
+    for (let i = 1; i < RAMP.length; i++){
+      if (h <= RAMP[i][0]){
+        const [h0, c0] = RAMP[i-1], [h1, c1] = RAMP[i], t = (h - h0) / (h1 - h0);
+        return `rgb(${c0[0]+(c1[0]-c0[0])*t|0},${c0[1]+(c1[1]-c0[1])*t|0},${c0[2]+(c1[2]-c0[2])*t|0})`;
+      }
+    }
+    return 'rgb(255,200,120)';
+  }
+  // unregelmäßiges Vieleck um (0,0)
+  function blob(rand, r, n){
+    const pts = [];
+    for (let k = 0; k < n; k++){
+      const a = (k / n) * Math.PI * 2 + (rand() - 0.5) * 0.5;
+      const rr = r * (0.7 + rand() * 0.42);
+      pts.push(Math.cos(a) * rr, Math.sin(a) * rr * 0.76);
+    }
+    return pts;
+  }
+  function tracePoly(pts, x, y){
+    ctx.beginPath();
+    ctx.moveTo(x + pts[0], y + pts[1]);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(x + pts[i], y + pts[i+1]);
+    ctx.closePath();
+  }
+
+  function buildGlut(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const rand = mulberry32(31);
+    const prev = coals; coals = [];
+    const rows = 4, bedTop = H * 0.54;
+    for (let r = 0; r < rows; r++){
+      const depth = r / (rows - 1);                 // 0 = hinten, 1 = vorn
+      const size = (W < 700 ? 22 : 28) + depth * 24;
+      const y = bedTop + (H - bedTop) * (0.14 + 0.27 * r);
+      for (let x = -size + rand() * size; x < W + size; x += size * (1.25 + rand() * 0.7)){
+        const rr = size * (0.78 + rand() * 0.5);
+        const crust = [];
+        for (let c = 0; c < 3; c++){
+          crust.push({ dx: (rand() - 0.5) * rr * 0.9, dy: (rand() - 0.5) * rr * 0.6, pts: blob(rand, rr * (0.3 + rand() * 0.25), 6) });
+        }
+        coals.push({
+          x, y: y + (rand() - 0.5) * size * 0.5, r: rr, depth,
+          pts: blob(rand, rr, 8 + Math.floor(rand() * 4)), crust,
+          base: 0.2 + rand() * 0.24 + depth * 0.05,
+          speed: 0.35 + rand() * 0.8, phase: rand() * 6.283,
+          e: 0, heat: 0,
+        });
+      }
+    }
+    coals.forEach((c, i) => { if (prev[i]) c.e = prev[i].e; });
+    coals.sort((a, b) => a.y - b.y);
+  }
+
+  function drawGlut(time){
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // Grundglühen des Betts
+    const bed = ctx.createLinearGradient(0, H * 0.5, 0, H);
+    bed.addColorStop(0, 'rgba(241,90,48,0)');
+    bed.addColorStop(1, 'rgba(241,90,48,0.2)');
+    ctx.fillStyle = bed; ctx.fillRect(0, H * 0.5, W, H * 0.5);
+
+    // Lichtschein, additiv
+    ctx.globalCompositeOperation = 'lighter';
+    for (const c of coals){
+      if (c.heat < 0.28) continue;
+      const R = c.r * 2.5;
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, R);
+      g.addColorStop(0, `rgba(241,90,48,${(0.2 * c.heat).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(241,90,48,0)');
+      ctx.fillStyle = g; ctx.fillRect(c.x - R, c.y - R, R * 2, R * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Kohlestücke, von hinten nach vorn
+    for (const c of coals){
+      const h = c.heat * (0.72 + 0.28 * c.depth);
+      const g = ctx.createRadialGradient(c.x, c.y + c.r * 0.18, c.r * 0.05, c.x, c.y, c.r * 1.05);
+      g.addColorStop(0, heatColor(h));
+      g.addColorStop(0.55, heatColor(h * 0.74));
+      g.addColorStop(1, heatColor(h * 0.4));
+      tracePoly(c.pts, c.x, c.y);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = 'rgba(182,191,193,0.07)'; ctx.lineWidth = 1; ctx.stroke();
+      // verkohlte Kruste: je heißer, desto mehr bricht die Glut durch
+      ctx.fillStyle = `rgba(17,19,20,${clamp(0.92 - h * 0.8, 0.1, 0.92).toFixed(3)})`;
+      for (const k of c.crust){ tracePoly(k.pts, c.x + k.dx, c.y + k.dy); ctx.fill(); }
+    }
+
+    // Funken
+    ctx.globalCompositeOperation = 'lighter';
+    for (const s of sparks){
+      const a = clamp(s.life / s.max, 0, 1);
+      ctx.fillStyle = `rgba(255,${150 + 70 * a | 0},${70 * a | 0},${(a * 0.9).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size * (0.5 + a * 0.5), 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function stepGlut(dt, time){
+    let sum = 0;
+    const t = time / 1000;
+    for (const c of coals){
+      c.e *= Math.exp(-dt / 2.4);                                   // Anfachen klingt ab
+      const pulse = reduced.matches ? 0 : 0.11 * Math.sin(t * c.speed + c.phase);
+      c.heat = clamp(c.base + pulse + c.e, 0, 1);
+      sum += c.heat;
+      if (!reduced.matches && c.heat > 0.74 && sparks.length < 140 && Math.random() < dt * 2.2 * c.heat){
+        const max = 1.1 + Math.random() * 1.5;
+        sparks.push({ x: c.x + (Math.random() - 0.5) * c.r, y: c.y - c.r * 0.4,
+          vx: (Math.random() - 0.5) * 34, vy: -(50 + Math.random() * 120),
+          life: max, max, size: 0.9 + Math.random() * 1.5, wob: Math.random() * 6.283 });
+      }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--){
+      const s = sparks[i];
+      s.life -= dt;
+      if (s.life <= 0){ sparks.splice(i, 1); continue; }
+      s.x += (s.vx + Math.sin(t * 5 + s.wob) * 18) * dt;
+      s.y += s.vy * dt; s.vy *= 1 - 0.35 * dt;
+    }
+    return coals.length ? sum / coals.length : 0;
+  }
+
+  function updateReadout(avg, time){
+    if (time - lastReadout < 180) return;
+    lastReadout = time;
+    const temp = Math.round((300 + avg * 620) / 5) * 5;
+    tempEl.textContent = `${temp} °C`;
+    const msg = temp >= 640 ? 'Heiß genug. Jetzt käme der Adana drauf.'
+      : matchMedia('(hover: none)').matches ? 'Tipp auf die Kohlen. Luft facht die Glut an.'
+      : 'Fahr über die Kohlen. Luft facht die Glut an.';
+    if (labelEl.textContent !== msg) labelEl.textContent = msg;
+  }
+
+  function frame(time){
+    if (!heroVisible || document.hidden){ running = false; return; }
+    // Ruhig glimmen reicht mit 30 fps, beim Anfachen volle Bildrate
+    const interval = time - lastFan < 2500 || sparks.length ? 0 : 33;
+    if (time - lastFrame >= interval){
+      const dt = Math.min(0.05, (time - lastFrame) / 1000);
+      lastFrame = time;
+      const avg = stepGlut(dt, time);
+      drawGlut(time);
+      updateReadout(avg, time);
+    }
+    requestAnimationFrame(frame);
+  }
+  function wakeGlut(){
+    if (reduced.matches){ const avg = stepGlut(0.016, 0); drawGlut(0); updateReadout(avg, performance.now() + 999); return; }
+    if (running) return;
+    running = true; lastFrame = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  // Luftzug: dist = zurückgelegter Weg des Zeigers seit dem letzten Event
+  function fan(clientX, clientY, dist){
+    const r = cv.getBoundingClientRect();
+    const x = clientX - r.left, y = clientY - r.top;
+    if (y < H * 0.2 || y > H + 40) return;
+    const R = 180;
+    for (const c of coals){
+      const d = Math.hypot(c.x - x, c.y - y);
+      if (d > R) continue;
+      const f = 1 - d / R;
+      c.e = Math.min(0.85, c.e + dist * 0.0042 * f * f);
+    }
+    lastFan = performance.now();
+    wakeGlut();
+  }
+  let lastPX = null, lastPY = null;
+  window.addEventListener('pointermove', e => {
+    if (!heroVisible) return;
+    if (lastPX !== null) fan(e.clientX, e.clientY, Math.min(120, Math.hypot(e.clientX - lastPX, e.clientY - lastPY)));
+    lastPX = e.clientX; lastPY = e.clientY;
+  }, { passive: true });
+  // Touch: ein Tipp ist ein kräftiger Luftstoß
+  hero.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' && !e.target.closest('a, button')) fan(e.clientX, e.clientY, 150);
+  }, { passive: true });
+
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(([en]) => { heroVisible = en.isIntersecting; if (heroVisible) wakeGlut(); }).observe(hero);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeGlut(); });
+
+  /* ============================================================
+     VOM SPIESS – Stücke aufstecken und horizontal scrubben
+     ============================================================ */
+  // [Breite, Höhe, Radius, Drehung, Klasse]
+  const KINDS = {
+    adana:    [[236, 30, 15, 0, '']],
+    urfa:     [[236, 36, 18, 0, '']],
+    sis:      [[42,42,8,-3,''],[40,44,8,2,''],[44,40,8,-1,''],[40,42,8,3,''],[42,42,8,-2,'']],
+    kanat:    [[60,36,18,-10,''],[58,38,19,8,''],[60,36,18,-6,''],[56,38,19,10,'']],
+    ciger:    [[24,24,5,4,''],[24,26,5,-5,''],[26,24,5,3,''],[24,24,5,-3,''],[24,26,5,5,''],[26,24,5,-4,''],[24,24,5,2,''],[24,26,5,-2,'']],
+    patlican: [[22,52,11,0,'is-dark'],[40,38,19,0,''],[22,52,11,0,'is-dark'],[40,38,19,0,''],[22,52,11,0,'is-dark'],[40,38,19,0,''],[22,52,11,0,'is-dark']],
+    sebze:    [[34,44,8,0,'is-tile'],[30,30,15,0,'is-dark'],[36,36,18,0,'is-ember'],[34,44,8,0,'is-tile'],[30,30,15,0,''],[36,36,18,0,'is-ember'],[30,30,15,0,'is-dark']],
+  };
+  document.querySelectorAll('.skewer-meat').forEach(el => {
+    (KINDS[el.dataset.kind] || []).forEach(([w, h, rad, rot, cls]) => {
+      const s = document.createElement('span');
+      s.className = 'chunk ' + cls;
+      s.style.cssText = `width:${w}px;height:${h}px;border-radius:${rad}px;transform:rotate(${rot}deg)`;
+      el.appendChild(s);
+    });
+  });
+
+  const skewer = $('spiess'), track = $('skewer-track');
+  let maxShift = 0;
+  function layoutSkewer(){
+    const isNarrow = window.innerWidth < 900;
+    const isStatic = reduced.matches || isNarrow;
+    skewer.classList.toggle('is-static', isStatic);
+    skewer.classList.toggle('is-swipe', isNarrow);
+    // Wisch-Reihe per Tastatur erreichbar machen (Pfeiltasten scrollen)
+    if (isNarrow){ track.tabIndex = 0; track.setAttribute('aria-label', 'Spieße, waagerecht scrollbar'); }
+    else { track.removeAttribute('tabindex'); track.removeAttribute('aria-label'); }
+    if (isStatic){ skewer.style.height = ''; track.style.transform = ''; maxShift = 0; return; }
+    maxShift = Math.max(0, track.scrollWidth - window.innerWidth);
+    // Scrollstrecke = horizontaler Weg, damit sich 1 px Scrollen wie 1 px Bewegung anfühlt
+    skewer.style.height = `${window.innerHeight + maxShift}px`;
+    scrubSkewer();
+  }
+  function scrubSkewer(){
+    if (!maxShift) return;
+    const r = skewer.getBoundingClientRect();
+    const p = clamp(-r.top / Math.max(1, r.height - window.innerHeight), 0, 1);
+    track.style.transform = `translate3d(${(-p * maxShift).toFixed(1)}px,0,0)`;
+  }
+  let scrollRaf = 0;
+  window.addEventListener('scroll', () => {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; scrubSkewer(); });
+  }, { passive: true });
+
+  /* ============================================================
+     RESERVIERUNG
+     ============================================================ */
+  // Sitzplan: 14 Plätze außen an der U-Theke
+  const seats = $('seats'), NS = 'http://www.w3.org/2000/svg';
+  const seatPos = [];
+  for (let i = 0; i < 5; i++) seatPos.push([50 + i * 28, 30]);        // oben
+  for (let i = 0; i < 4; i++) seatPos.push([198, 70 + i * 32]);       // rechts
+  for (let i = 0; i < 5; i++) seatPos.push([50 + i * 28, 206]);       // unten
+  seatPos.forEach(([x, y]) => {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('class', 'seat'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 9);
+    seats.appendChild(c);
+  });
+
+  const timeSel = $('r-time');
+  for (let m = 17 * 60; m <= 21 * 60 + 30; m += 30){
+    const o = document.createElement('option');
+    o.textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} Uhr`;
+    timeSel.appendChild(o);
+  }
+  timeSel.value = '19:00 Uhr';
+  const dateIn = $('r-date');
+  try {
+    const d = new Date(), iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+    dateIn.min = iso(d); dateIn.value = iso(d);
+  } catch (e) { /* Feld bleibt leer */ }
+
+  let people = 2;
+  const out = $('r-people-out'), plan = $('seat-plan'), hintEl = $('reserve-hint');
+  const seatGrill = $('r-seat-grill'), seatTisch = $('r-seat-tisch');
+  function syncReserve(){
+    out.textContent = String(people);
+    $('r-minus').disabled = people <= 1; $('r-plus').disabled = people >= 8;
+    // Regel des Hauses: an der Theke höchstens vier nebeneinander
+    if (people > 4 && seatGrill.checked){
+      seatTisch.checked = true;
+      hintEl.textContent = 'An der Theke sitzen höchstens vier nebeneinander. Für eure Runde nehmen wir einen Tisch.';
+    } else if (people <= 4 && !hintEl.dataset.keep){ hintEl.textContent = ''; }
+    seatGrill.disabled = people > 4;
+    const pref = seatTisch.checked ? 'tisch' : 'grill';
+    plan.dataset.pref = pref;
+    $('seat-caption').textContent = pref === 'grill' ? 'Hell markiert: die Plätze an der Theke.' : 'Orange markiert: die Tische.';
+  }
+  $('r-minus').addEventListener('click', () => { people = Math.max(1, people - 1); syncReserve(); });
+  $('r-plus').addEventListener('click', () => { people = Math.min(8, people + 1); syncReserve(); });
+  seatGrill.addEventListener('change', syncReserve);
+  seatTisch.addEventListener('change', () => { hintEl.textContent = ''; syncReserve(); });
+  // Montag = Ruhetag: sofort beim Wählen des Datums zeigen
+  dateIn.addEventListener('change', () => {
+    const monday = dateIn.value && new Date(dateIn.value + 'T12:00').getDay() === 1;
+    hintEl.textContent = monday ? 'Montags ist Ruhetag. Dienstag bis Sonntag sind wir ab 17 Uhr da.' : '';
+    dateIn.setAttribute('aria-invalid', monday ? 'true' : 'false');
+  });
+  syncReserve();
+
+  $('reserve-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('r-name'), tel = $('r-tel'), done = $('reserve-done');
+    done.hidden = false;
+    if (!dateIn.value){ done.textContent = 'Bitte wähle ein Datum.'; dateIn.focus(); return; }
+    if (new Date(dateIn.value + 'T12:00').getDay() === 1){ done.textContent = 'Montag ist Ruhetag. Bitte wähle einen anderen Tag.'; dateIn.focus(); return; }
+    if (!name.value.trim()){ done.textContent = 'Bitte gib deinen Namen an, damit wir den Platz für dich aufschreiben können.'; name.focus(); return; }
+    if (tel.value.replace(/\D/g, '').length < 6){ done.textContent = 'Bitte gib eine Telefonnummer an, unter der wir bestätigen können.'; tel.focus(); return; }
+    const where = seatTisch.checked ? 'am Tisch' : 'am Grill';
+    done.textContent = `Demo: Hier ginge die Anfrage raus: ${people} ${people === 1 ? 'Person' : 'Personen'}, ${timeSel.value}, ${where}. Es wurden keine Daten gesendet.`;
+  });
+
+  /* ============================================================
+     ÖFFNUNGSSTATUS – live, Hamburger Ortszeit
+     ============================================================ */
+  const HOURS = { 0:[16,22], 2:[17,23], 3:[17,23], 4:[17,23], 5:[17,24], 6:[17,24] };   // 0 = Sonntag, Montag fehlt = Ruhetag
+  const DAYS = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const ROW = { 0:0, 1:1, 2:2, 3:2, 4:2, 5:5, 6:5 };                                     // Wochentag → Tabellenzeile
+  function updateStatus(){
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Berlin', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false,
+    }).formatToParts(new Date());
+    const get = t => parts.find(p => p.type === t).value;
+    const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
+    const time = (parseInt(get('hour'), 10) % 24) + parseInt(get('minute'), 10) / 60;
+    document.querySelectorAll('#hours tr').forEach(tr => tr.classList.toggle('is-today', Number(tr.dataset.day) === ROW[day]));
+    const today = HOURS[day], text = $('status-text');
+    if (today && time >= today[0] && time < today[1]){ text.textContent = `Heute bis ${today[1]} Uhr geöffnet`; return; }
+    if (today && time < today[0]){ text.textContent = `Heute ab ${today[0]} Uhr geöffnet`; return; }
+    for (let i = 1; i <= 7; i++){
+      const d = (day + i) % 7;
+      if (HOURS[d]){
+        const lead = day === 1 ? 'Heute Ruhetag. ' : '';
+        text.textContent = `${lead}${i === 1 ? 'Morgen' : DAYS[d]} ab ${HOURS[d][0]} Uhr geöffnet`;
+        return;
+      }
+    }
+  }
+  try { updateStatus(); setInterval(updateStatus, 60000); } catch (e) { /* statischer Text bleibt */ }
+
+  /* ============================================================
+     MOBILE-STICKY-CTA
+     ============================================================ */
+  const sticky = $('sticky-cta');
+  let heroCtaGone = false, formVisible = false;
+  const syncSticky = () => sticky.classList.toggle('is-visible', heroCtaGone && !formVisible);
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(([en]) => { heroCtaGone = !en.isIntersecting && en.boundingClientRect.top < 0; syncSticky(); })
+      .observe(document.querySelector('.hero-actions'));
+    new IntersectionObserver(([en]) => { formVisible = en.isIntersecting; syncSticky(); }, { threshold: 0.15 })
+      .observe($('reserve-form'));
+  } else { sticky.classList.add('is-visible'); }
+
+  /* ============================================================
+     START & RESIZE
+     ============================================================ */
+  buildGlut(); wakeGlut(); layoutSkewer();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSkewer);
+  let resizeRaf = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => { buildGlut(); wakeGlut(); layoutSkewer(); });
+  });
+})();
+</script>
+</body>
+</html>
