@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Frist – Demo Kanzlei</title>
+<style>
+/* Archivo (Breiten- und Gewichtsachse) und Source Serif 4, beide OFL, Latin, lokal unter fonts/ */
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:200 900;font-display:swap;src:url(fonts/source-serif-4.woff2) format("woff2")}
+
+/* ============================================================
+   FARBEN: Old Money – Bankers Green, Warmweiß, Schwarz
+   Warmweiß als Fläche, warmes Schwarz für Text, CTAs und dunkle
+   Bänder, Dunkelgrün als Akzent (auf Schwarz in hellerer Stufe).
+   ============================================================ */
+:root{
+  --signal:#33471d;                        /* Bankers Green: Akzent auf Hell */
+  --signal-strong:#24331a;                 /* dunkler: Hover */
+  --signal-on-ink:#b5c98a;                 /* helles Grün: Akzent auf Schwarz */
+  --ink:#16120f;                           /* warmes Schwarz */
+  --calm:#33471d;                          /* Abfindung als grünes Band */
+  --paper:#fff9f2;                         /* Warmweiß */
+  --band:#f5ede2;                          /* etwas tiefer: Hero und Kontakt */
+  --on-ink:#fff9f2;                        /* Text auf Schwarz und Rot */
+  --ink-soft:#5f5650;                      /* Nebentext auf Hell */
+  --on-ink-soft:#bcb1a7;                   /* Nebentext auf Schwarz */
+  --rule:rgba(22,18,15,0.14);
+  --rule-on-ink:rgba(255,249,242,0.18);
+  --radius-s:10px;                         /* Buttons, Felder */
+  --radius-m:16px;                         /* Karten */
+  --radius-l:22px;                         /* große Flächen */
+
+  --font-display:"Archivo", "Arial Narrow", Arial, sans-serif;
+  --font-text:"Source Serif 4", Georgia, serif;
+  --ease-out:cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press:cubic-bezier(0.23, 1, 0.32, 1);
+  --gutter:clamp(20px, 5vw, 80px);
+  --z-sticky-cta:20;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion: no-preference){ html{scroll-behavior:smooth} }
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--font-text);font-size:1.125rem;line-height:1.6;
+  -webkit-font-smoothing:antialiased;overflow-x:clip;
+}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+/* iOS Safari: Datumsfeld hat eine native Mindestbreite und läuft sonst rechts aus dem Container (horizontaler Overflow), Wert steht zentriert */
+input[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;text-align:left}
+input[type="date"]::-webkit-date-and-time-value{text-align:left;margin:0;line-height:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+.skip-link{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--on-ink);padding:10px 14px;border-radius:var(--radius-s);z-index:30;font-family:var(--font-display)}
+.skip-link:focus{top:12px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+h1,h2,h3{font-family:var(--font-display);font-weight:800;font-stretch:72%;letter-spacing:-0.015em;line-height:0.98;text-wrap:balance}
+h2{font-size:clamp(2.25rem, 5vw, 4.25rem)}
+.ui{font-family:var(--font-display);font-stretch:96%}
+.num{font-variant-numeric:tabular-nums}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  appearance:none;border:0;cursor:pointer;text-decoration:none;
+  font-family:var(--font-display);font-weight:700;font-size:1.0625rem;line-height:1;
+  min-height:56px;padding:0 28px;border-radius:var(--radius-s);
+  background:var(--ink);color:var(--on-ink);
+  transition:transform 160ms var(--ease-press), background-color 160ms ease, color 160ms ease;
+}
+.btn:active{transform:scale(0.97)}
+.btn--signal{background:var(--signal);color:#fff}
+.btn--line{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{background:#2e2722}
+  .btn--signal:hover{background:var(--signal-strong)}
+  .btn--line:hover{background:rgba(22,18,15,0.06)}
+}
+
+/* ============================================================
+   NAV + HERO (gelbe Fläche)
+   ============================================================ */
+.hero-wrapper{background:var(--band);position:relative}
+.nav-bar{display:flex;align-items:center;gap:34px;height:72px;padding:0 var(--gutter)}
+.nav-brand{display:flex;align-items:baseline;gap:12px;text-decoration:none;margin-right:auto}
+.nav-brand-name{font-family:var(--font-display);font-weight:900;font-stretch:68%;font-size:2rem;letter-spacing:-0.02em;line-height:1}
+.nav-brand-name i{font-style:normal;color:var(--signal)}
+.footer-mark i{font-style:normal;color:var(--signal-on-ink)}   /* Punkt in Signalfarbe */
+.nav-brand-sub{font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft)}
+.nav-links{display:flex;gap:28px;list-style:none;padding:0;font-family:var(--font-display)}
+.nav-links a{text-decoration:none;font-size:1rem;padding:10px 0;color:var(--ink-soft);transition:color 160ms ease}
+.nav-phone{font-family:var(--font-display);font-weight:700;text-decoration:none;white-space:nowrap;padding:10px 0}
+@media (hover:hover) and (pointer:fine){ .nav-links a:hover{color:var(--ink)} }
+
+.hero-grid{
+  display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:40px clamp(28px,5vw,88px);align-items:center;
+  padding:clamp(28px,6vh,72px) var(--gutter) clamp(48px,9vh,104px);
+  min-height:calc(100svh - 72px);
+}
+.hero-headline{font-size:clamp(3.25rem, 8.6vw, 6rem);font-weight:900;font-stretch:66%}
+.hero-headline .line{display:block;overflow:hidden;padding-bottom:0.08em;margin-bottom:-0.08em}
+.hero-headline .line > span{display:block;animation:line-rise 900ms var(--ease-out) backwards}
+.hero-headline .line:nth-child(3) > span{color:var(--signal)}
+.hero-headline .line:nth-child(2) > span{animation-delay:80ms}
+.hero-headline .line:nth-child(3) > span{animation-delay:160ms}
+@keyframes line-rise{from{transform:translateY(110%)}to{transform:none}}
+@keyframes soft-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero-lede{margin-top:clamp(20px,3vh,30px);max-width:33rem;font-size:1.25rem;line-height:1.5;text-wrap:pretty;animation:soft-in 800ms 360ms var(--ease-out) backwards}
+.hero-actions{margin-top:clamp(24px,3.5vh,36px);display:flex;flex-wrap:wrap;gap:12px;animation:soft-in 800ms 460ms var(--ease-out) backwards}
+.hero-note{margin-top:16px;font-family:var(--font-display);font-size:0.9688rem;color:var(--ink-soft);animation:soft-in 800ms 520ms var(--ease-out) backwards}
+
+/* ---------- Signature: Fristenrechner ---------- */
+.calc{
+  background:var(--ink);color:var(--on-ink);border-radius:var(--radius-l);
+  padding:clamp(20px,2.6vw,36px);
+  animation:soft-in 900ms 240ms var(--ease-out) backwards;
+}
+.calc-field{display:flex;flex-direction:column;gap:8px}
+.calc-field label{font-family:var(--font-display);font-weight:700;font-size:1.0625rem}
+.calc-field input{
+  min-height:56px;padding:0 14px;border-radius:var(--radius-s);width:100%;max-width:17rem;
+  font-family:var(--font-display);font-size:1.1875rem;font-weight:600;
+  background:#0a0806;border:1.5px solid var(--rule-on-ink);color:var(--on-ink);color-scheme:dark;cursor:pointer;
+}
+.calc-date-wrap{position:relative;width:100%;max-width:17rem}
+.calc-date-wrap input{max-width:none;padding:0 52px;height:56px;line-height:53px;text-align:center}   /* Wert mittig, links gleich viel Platz wie rechts fürs Symbol */
+.calc-date-wrap input::-webkit-date-and-time-value{text-align:center}
+.calc-date-wrap input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0;cursor:pointer}
+.calc-date-icon{position:absolute;right:16px;top:50%;width:22px;height:22px;margin-top:-11px;pointer-events:none;color:var(--signal-on-ink)}
+.calc-example{font-family:var(--font-display);font-size:0.9375rem;color:var(--on-ink-soft)}
+.calc-result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:end;margin-top:clamp(18px,3vh,28px)}
+.calc-number{
+  font-family:var(--font-display);font-weight:900;font-stretch:62%;letter-spacing:-0.02em;line-height:0.8;
+  font-size:clamp(5.5rem, 11vw, 9.5rem);color:var(--signal-on-ink);
+}
+.calc-unit{font-family:var(--font-display);font-weight:800;font-stretch:76%;font-size:clamp(1.5rem,2.6vw,2.125rem);line-height:1.02;padding-bottom:0.2em}
+.calc-end{grid-column:1 / -1;margin-top:14px;font-family:var(--font-display);font-size:1.0625rem;line-height:1.4;color:var(--on-ink-soft)}
+.calc-end strong{color:var(--on-ink);font-weight:700}
+
+/* Kalender: Wochenzeilen Mo–So, fest am heutigen Tag verankert.
+   Tage bis heute sind antippbar und setzen den Zugang. */
+.calc-pick{margin-top:clamp(18px,3vh,26px);font-family:var(--font-display);font-size:0.9375rem;color:var(--on-ink-soft)}
+.calc-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px;font-family:var(--font-display);font-size:0.75rem;font-weight:600;color:var(--on-ink-soft);text-align:center}
+.calc-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px;list-style:none;padding:0}
+.day{
+  position:relative;width:100%;aspect-ratio:1 / 0.78;border:0;border-radius:8px;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-family:var(--font-display);line-height:1;
+  background:var(--on-ink);color:var(--ink);
+  transition:opacity 320ms ease, transform 420ms var(--ease-out), background-color 240ms ease, color 240ms ease, box-shadow 240ms ease;
+}
+button.day{cursor:pointer}
+button.day:active{transform:scale(0.94)}
+.day[aria-disabled="true"]{cursor:not-allowed}
+.day.is-nope{animation:nope 380ms var(--ease-out)}
+@keyframes nope{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.calc-pick{transition:color 200ms ease}
+.calc-pick.is-warn{color:var(--signal-on-ink)}
+.day-n{font-size:1.125rem;font-weight:800}
+.day-tag{font-size:0.6875rem;font-weight:700;letter-spacing:0.01em}
+.day.is-before{background:none;box-shadow:inset 0 0 0 1.5px var(--rule-on-ink);color:var(--on-ink-soft)}   /* vor dem Zugang, wählbar */
+.day.is-zugang{background:none;box-shadow:inset 0 0 0 2px var(--on-ink);color:var(--on-ink)}               /* Tag des Zugangs */
+.day.is-past{background:#2b2420;color:#8f837a}                                                            /* verbrauchte Tage */
+.day.is-free:not(.is-past):not(.is-before):not(.is-zugang):not(.is-after):not(.is-void){background:#ddd2c6}            /* Wochenende, Feiertag */
+.day.is-end{background:var(--signal-on-ink);color:var(--ink)}
+.day.is-end.is-past{background:#2f3a22;color:#c9d4b0}
+.day.is-void{background:none;box-shadow:inset 0 0 0 1.5px var(--rule-on-ink);color:var(--on-ink-soft)}   /* rechnerisches Ende, verschoben */
+.day.is-after{background:none;color:rgba(255,249,242,0.28)}                                             /* nach Fristende */
+.day.is-today{outline:2px solid var(--signal-on-ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){
+  button.day:not([aria-disabled="true"]):hover{box-shadow:inset 0 0 0 2px var(--signal)}
+}
+.calc-days.is-resetting .day{opacity:0;transform:scale(0.86);transition:none}
+.calc-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-family:var(--font-display);font-size:0.875rem;color:var(--on-ink-soft)}
+.calc-legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px;background:var(--on-ink)}
+.calc-legend .lg-zugang::before{background:none;box-shadow:inset 0 0 0 1.5px var(--on-ink)}
+.calc-legend .lg-past::before{background:#2b2420;box-shadow:inset 0 0 0 1px #4a3f38}
+.calc-legend .lg-end::before{background:var(--signal-on-ink)}
+/* Rechner: alle Elemente auf volle Innenbreite, gleiche Ränder wie das Kalenderraster */
+.calc-field input,.calc-date-wrap{max-width:none}
+.calc-end,.calc-foot{text-wrap:pretty}   /* linksbündig, volle Breite, keine einzelnen Wörter in der letzten Zeile */
+.calc-legend{justify-content:space-between}   /* Legende über die volle Breite verteilt */
+.calc-foot{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule-on-ink);font-size:0.9375rem;line-height:1.45;color:var(--on-ink-soft)}
+
+/* ============================================================
+   ERSTE SCHRITTE – echte Reihenfolge, Linie zeichnet sich beim Scrollen
+   ============================================================ */
+.steps-wrapper{padding:clamp(72px,12vh,140px) var(--gutter)}
+.steps-head{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:16px clamp(28px,5vw,88px);align-items:end}
+.steps-head p{color:var(--ink-soft);max-width:32rem}
+.steps-list{--step-gap:clamp(16px,2.6vw,40px);position:relative;list-style:none;padding:0;margin-top:clamp(36px,6vh,72px)}
+.steps-line{position:absolute;left:calc(9.5rem + var(--step-gap) + 11px);top:14px;bottom:14px;width:2px;background:var(--rule)}
+.steps-line-fill{position:absolute;inset:0;background:var(--ink);transform-origin:50% 0;transform:scaleY(var(--p, 0))}
+.step{position:relative;display:grid;grid-template-columns:9.5rem 24px minmax(0,1fr);column-gap:var(--step-gap);padding-bottom:clamp(36px,6vh,64px)}
+.step:last-child{padding-bottom:0}
+.step-when{font-family:var(--font-display);font-weight:800;font-stretch:76%;font-size:1.5rem;line-height:1.15;text-align:right}
+.step-dot{
+  width:24px;height:24px;border-radius:50%;margin-top:3px;position:relative;z-index:1;
+  background:var(--paper);box-shadow:inset 0 0 0 2px var(--ink);
+  transition:background-color 300ms ease, transform 420ms var(--ease-out);
+}
+.step.is-reached .step-dot{background:var(--signal);box-shadow:inset 0 0 0 2px var(--signal);transform:scale(1.12)}
+.step h3{font-size:clamp(1.75rem,3vw,2.5rem)}
+.step p{margin-top:10px;max-width:38rem}
+.step small{display:block;margin-top:8px;font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft)}
+
+/* ============================================================
+   KOSTEN – dunkles Band, Liste
+   ============================================================ */
+.costs-wrapper{background:var(--ink);color:var(--on-ink);padding:clamp(72px,12vh,140px) var(--gutter)}
+.costs-head{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:16px clamp(28px,5vw,88px);align-items:end}
+.costs-head p{color:var(--on-ink-soft);max-width:32rem}
+.cost-list{list-style:none;padding:0;margin-top:clamp(28px,5vh,56px);border-bottom:1px solid var(--rule-on-ink)}
+.cost-price.is-free{color:var(--signal-on-ink)}
+.cost-row{
+  position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr);gap:6px 24px;align-items:baseline;
+  padding:22px 14px;border-top:1px solid var(--rule-on-ink);transition:color 200ms ease;
+}
+.cost-row::before{content:"";position:absolute;inset:0;border-radius:var(--radius-s);background:var(--on-ink);transform:scaleX(0);transform-origin:0 50%;transition:transform 420ms var(--ease-out)}
+.cost-row > *{position:relative}
+.cost-name{font-family:var(--font-display);font-weight:800;font-stretch:76%;font-size:clamp(1.5rem,2.6vw,2.125rem);line-height:1.08}
+.cost-what{color:var(--on-ink-soft);font-size:1.0625rem;line-height:1.45;transition:color 200ms ease}
+.cost-price{font-family:var(--font-display);font-weight:700;font-size:1.1875rem;text-align:right;line-height:1.3}
+.cost-price small{display:block;font-weight:400;font-size:0.9063rem;color:var(--on-ink-soft);transition:color 200ms ease}
+@media (hover:hover) and (pointer:fine){
+  .cost-row:hover{color:var(--ink)}
+  .cost-row:hover::before{transform:scaleX(1)}
+  .cost-row:hover .cost-what,.cost-row:hover .cost-price small{color:var(--ink-soft)}
+}
+.costs-foot{margin-top:clamp(24px,4vh,40px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px clamp(28px,5vw,88px);color:var(--on-ink-soft);font-size:1.0625rem}
+.costs-foot strong{display:block;font-family:var(--font-display);color:var(--on-ink);font-size:1.125rem;margin-bottom:4px}
+
+/* ============================================================
+   ABFINDUNG – Faustformel
+   ============================================================ */
+.sev-wrapper{background:var(--calm);color:var(--on-ink);padding:clamp(72px,12vh,140px) var(--gutter);display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:40px clamp(28px,5vw,88px);align-items:center}
+.sev-text p{margin-top:18px;max-width:32rem}
+.sev-text small{display:block;margin-top:14px;color:#cfd9b8;font-family:var(--font-display);font-size:0.9375rem;line-height:1.45;max-width:32rem}
+.sev-result{font-family:var(--font-display);font-weight:900;font-stretch:62%;letter-spacing:-0.02em;line-height:0.85;font-size:clamp(4rem, 9.6vw, 8rem)}
+.sev-formula{font-family:var(--font-display);font-size:1.0625rem;margin-top:12px}
+.sev-controls{margin-top:clamp(22px,4vh,36px);display:grid;gap:20px}
+.sev-control label{display:flex;justify-content:space-between;gap:16px;font-family:var(--font-display);font-size:1rem}
+.sev-control output{font-weight:800}
+.range{width:100%;height:44px;appearance:none;-webkit-appearance:none;background:none;cursor:pointer;margin:0}
+.range::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,249,242,0.35)}
+.range::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,249,242,0.35)}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--on-ink);margin-top:-12px;transition:transform 160ms var(--ease-press)}
+.range::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--on-ink)}
+.range:active::-webkit-slider-thumb{transform:scale(1.14)}
+
+/* ============================================================
+   KANZLEI – Vertrauen
+   ============================================================ */
+.firm-wrapper{padding:clamp(72px,12vh,140px) var(--gutter)}
+.firm-grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:40px clamp(28px,5vw,88px);align-items:start}
+.photo-slot{
+  aspect-ratio:4 / 5;border-radius:var(--radius-l);display:flex;align-items:flex-end;padding:16px;
+  font-family:var(--font-display);font-size:0.9375rem;line-height:1.35;color:var(--ink-soft);
+  background:repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 14px), var(--band);
+}
+.firm-photo{display:block;width:100%;height:auto;aspect-ratio:4 / 5;object-fit:cover;object-position:50% 30%;border-radius:var(--radius-l);background:var(--band)}
+.firm-text p{margin-top:18px;max-width:38rem}
+.firm-facts{list-style:none;padding:0;margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+.firm-facts li{padding:14px 0;border-top:2px solid var(--signal);font-family:var(--font-display);font-weight:700;line-height:1.3}
+.firm-facts span{display:block;font-weight:400;font-size:0.9375rem;color:var(--ink-soft);margin-top:2px}
+.voices{margin-top:clamp(48px,8vh,96px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px)}
+.voice{border-top:1px solid var(--rule);padding-top:16px}
+.voice blockquote{font-size:1.1875rem;line-height:1.45;text-wrap:pretty}
+.voice figcaption{margin-top:12px;font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft)}
+
+/* ============================================================
+   KONTAKT – gelbe Fläche
+   ============================================================ */
+.contact-wrapper{background:var(--band);padding:clamp(72px,12vh,140px) var(--gutter);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px clamp(28px,5vw,88px)}
+.contact-wrapper > div > p{margin-top:16px;max-width:34rem}
+.contact-form{margin-top:clamp(24px,4vh,36px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;max-width:44rem}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field--full{grid-column:1 / -1}
+.field label{font-family:var(--font-display);font-size:0.9688rem;font-weight:700}
+.field input,.field select{
+  min-height:54px;padding:0 14px;border-radius:var(--radius-s);width:100%;
+  font-family:var(--font-display);font-size:1.0625rem;
+  background:#fff;border:1.5px solid rgba(22,18,15,0.3);
+}
+.field input:focus-visible,.field select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* iOS: native Select ignoriert min-height → eigene Optik mit Chevron, gleiche Höhe wie Inputs */
+.field input[type="date"]{height:54px;line-height:51px}   /* iOS: Wert vertikal mittig (54px minus Rahmen) */
+.field[hidden]{display:none}
+.field select{
+  -webkit-appearance:none;appearance:none;padding-right:46px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316120f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center;background-size:18px;
+}
+.contact-submit{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
+.contact-submit p{font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft);max-width:22rem;line-height:1.35}
+.contact-done{grid-column:1 / -1;padding:18px 20px;border-radius:var(--radius-m);background:var(--ink);color:var(--on-ink);font-family:var(--font-display);font-weight:600}
+.contact-done[hidden]{display:none}
+.visit h3{font-size:1.75rem}
+.visit address{font-style:normal;margin-top:14px;font-size:1.125rem;line-height:1.5}
+.visit address a{font-family:var(--font-display);font-weight:800;font-size:1.5rem;text-underline-offset:4px}
+.visit-status{margin-top:18px;font-family:var(--font-display);font-weight:700}
+.hours{margin-top:10px;width:100%;border-collapse:collapse;font-family:var(--font-display)}
+.hours th,.hours td{text-align:left;padding:11px 0;border-top:1px solid var(--rule);font-weight:400}
+.hours td{text-align:right}
+.hours tr.is-today th,.hours tr.is-today td{font-weight:800}
+.visit-note{margin-top:16px;font-family:var(--font-display);font-size:0.9688rem;line-height:1.45;color:var(--ink-soft)}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.site-footer{background:var(--ink);color:var(--on-ink);padding:clamp(40px,7vh,72px) var(--gutter) 28px}
+.footer-mark{font-family:var(--font-display);font-weight:900;font-stretch:62%;letter-spacing:-0.02em;line-height:0.78;font-size:clamp(6rem,27vw,23rem)}
+.footer-meta{margin-top:clamp(28px,5vh,48px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(20px,3vw,48px);font-family:var(--font-display);font-size:0.9375rem;line-height:1.5;color:var(--on-ink-soft)}
+.footer-meta a{text-underline-offset:3px}
+
+/* ============================================================
+   FAQ – native details, Plus dreht sich zum Kreuz
+   ============================================================ */
+.faq-wrapper{padding:clamp(72px,12vh,140px) var(--gutter) 0;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px clamp(28px,5vw,88px);align-items:start}
+.faq-wrapper > div > p{margin-top:16px;color:var(--ink-soft);max-width:24rem}
+.faq-list{border-bottom:1px solid var(--rule)}
+.faq-item{border-top:1px solid var(--rule)}
+.faq-item summary{
+  display:flex;justify-content:space-between;align-items:center;gap:20px;cursor:pointer;list-style:none;
+  padding:22px 0;font-family:var(--font-display);font-weight:800;font-stretch:80%;font-size:clamp(1.25rem,2vw,1.625rem);line-height:1.15;
+}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-icon{flex:none;position:relative;width:36px;height:36px;border-radius:50%;background:var(--band);transition:background-color 200ms ease, transform 320ms var(--ease-out)}
+.faq-icon::before,.faq-icon::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:2px;margin:-1px 0 0 -7px;background:var(--ink);border-radius:1px}
+.faq-icon::after{transform:rotate(90deg)}
+.faq-item[open] .faq-icon{background:var(--signal);transform:rotate(45deg)}
+.faq-item[open] .faq-icon::before,.faq-item[open] .faq-icon::after{background:#fff}
+.faq-answer{padding:0 0 24px;max-width:40rem;animation:soft-in 420ms var(--ease-out)}
+.faq-answer small{display:block;margin-top:8px;font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft)}
+@media (hover:hover) and (pointer:fine){ .faq-item summary:hover .faq-icon{background:#ebe0d3} .faq-item[open] summary:hover .faq-icon{background:var(--signal-strong)} }
+
+/* ============================================================
+   BURGER-MENÜ (≤ 1000px)
+   ============================================================ */
+.nav-toggle{display:none;position:relative;width:48px;height:48px;border:0;border-radius:var(--radius-s);background:var(--ink);cursor:pointer}
+.nav-toggle span{position:absolute;left:14px;right:14px;height:2px;border-radius:1px;background:var(--on-ink);transition:transform 320ms var(--ease-out), opacity 200ms ease}
+.nav-toggle span:nth-child(1){top:17px}
+.nav-toggle span:nth-child(2){top:23px}
+.nav-toggle span:nth-child(3){top:29px}
+.nav-bar.is-open .nav-toggle span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.nav-bar.is-open .nav-toggle span:nth-child(2){opacity:0}
+.nav-bar.is-open .nav-toggle span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+/* ============================================================
+   MOBILE-STICKY-CTA
+   ============================================================ */
+.sticky-cta{
+  position:fixed;left:0;right:0;bottom:0;z-index:var(--z-sticky-cta);
+  display:none;gap:10px;padding:10px 14px 12px;background:var(--paper);border-top:1px solid var(--rule);
+  transform:translateY(105%);transition:transform 360ms var(--ease-out);
+}
+.sticky-cta.is-visible{transform:none}
+.sticky-cta .btn{flex:1;min-height:52px;padding:0 12px}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1000px){
+  .nav-bar{gap:12px}
+  .nav-toggle{display:block}
+  .nav-bar > nav{position:absolute;left:12px;right:12px;top:76px;z-index:25;
+    background:var(--ink);border-radius:var(--radius-m);padding:10px 22px 18px;
+    opacity:0;transform:translateY(-8px);visibility:hidden;transition:opacity 220ms ease, transform 320ms var(--ease-out), visibility 0s 320ms}
+  .nav-bar.is-open > nav{opacity:1;transform:none;visibility:visible;transition:opacity 220ms ease, transform 320ms var(--ease-out)}
+  .nav-links{flex-direction:column;gap:0}
+  .nav-links li + li{border-top:1px solid var(--rule-on-ink)}
+  .nav-links a{display:block;padding:15px 0;font-size:1.25rem;font-weight:700;color:var(--on-ink)}
+  .faq-wrapper{grid-template-columns:minmax(0,1fr)}
+  .hero-grid{grid-template-columns:minmax(0,1fr);min-height:0}
+  .steps-head,.costs-head{grid-template-columns:minmax(0,1fr)}
+  .cost-row{grid-template-columns:minmax(0,1fr) auto}
+  .cost-what{grid-column:1 / -1;grid-row:2}
+  .costs-foot{grid-template-columns:minmax(0,1fr)}
+  .sev-wrapper,.contact-wrapper{grid-template-columns:minmax(0,1fr)}
+  .firm-grid{grid-template-columns:minmax(0,1fr)}
+  .firm-photo{aspect-ratio:4 / 3;object-position:50% 40%}   /* mobil quer zuschneiden: Gesicht und Hände statt Decke */
+  .firm-facts{grid-template-columns:minmax(0,1fr)}
+  .voices{grid-template-columns:minmax(0,1fr)}
+  .footer-meta{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width: 760px){
+  body{padding-bottom:76px;font-size:1.0625rem}
+  .sticky-cta{display:flex}
+  .nav-brand-sub{display:none}
+  .nav-phone{display:none}
+  .hero-lede{font-size:1.125rem}
+  .calc-days,.calc-wd{gap:4px}
+  .day-n{font-size:1rem}
+  .day-tag{font-size:0.6875rem;font-stretch:70%;letter-spacing:-0.01em}   /* schmale Breite, damit „Zugang“ ins Kästchen passt */
+  .steps-line{left:11px}
+  .step{grid-template-columns:24px minmax(0,1fr);column-gap:16px}
+  .step-when{grid-column:2;grid-row:1;text-align:left;font-size:1.125rem;color:var(--ink-soft)}
+  .step-dot{grid-column:1;grid-row:1}
+  .step > div:last-child{grid-column:2}
+  .cost-row{padding:20px 0}
+  .cost-row::before{display:none}
+  .contact-form{grid-template-columns:minmax(0,1fr)}
+  /* Buttons volle Breite, gleich groß */
+  .hero-actions{flex-direction:column}
+  .hero-actions .btn,.contact-submit .btn{width:100%}
+  /* Kostenliste: Name, Preis, Beschreibung untereinander – keine Überlappung */
+  .cost-row{grid-template-columns:minmax(0,1fr);gap:6px}
+  .cost-price{text-align:left}
+  .cost-price small{display:inline;margin-left:8px}
+  /* weniger Luft zwischen Abschnitten */
+  .steps-wrapper,.costs-wrapper,.sev-wrapper,.firm-wrapper,.contact-wrapper{padding-top:64px;padding-bottom:64px}
+  .faq-wrapper{padding-top:64px}
+  .step{padding-bottom:32px}
+  .voices{margin-top:40px}
+}
+@media (max-width: 420px){
+  /* Kästchen zu schmal für „Zugang“: Rahmen + Legende reichen */
+  .day.is-zugang .day-tag{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  .hero-headline .line > span,.hero-lede,.hero-actions,.hero-note,.calc{animation:none}
+  .day,.cost-row::before,.sticky-cta,.step-dot,.nav-toggle span,.nav-bar > nav,.faq-icon{transition:none}
+  .faq-answer,.day.is-nope{animation:none}
+  .steps-line-fill{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+
+<main id="inhalt">
+
+<!-- ================= HERO ================= -->
+<section class="hero-wrapper" id="start" aria-labelledby="hero-title">
+  <header class="nav-bar">
+    <a class="nav-brand" href="#start" aria-label="Frist, Startseite">
+      <span class="nav-brand-name">Frist<i>.</i></span>
+      <span class="nav-brand-sub">Kanzlei für Arbeitsrecht, Barmbek</span>
+    </a>
+    <nav id="nav-menu" aria-label="Hauptnavigation">
+      <ul class="nav-links">
+        <li><a href="#schritte">Erste Schritte</a></li>
+        <li><a href="#kosten">Kosten</a></li>
+        <li><a href="#abfindung">Abfindung</a></li>
+        <li><a href="#fragen">Fragen</a></li>
+        <li><a href="#kanzlei">Kanzlei</a></li>
+        <li><a href="#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="nav-phone num" href="tel:+494000000000">040 000 00 00</a>
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Menü öffnen"><span></span><span></span><span></span></button>
+  </header>
+
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1 class="hero-headline" id="hero-title">
+        <span class="line"><span>Gekündigt?</span></span>
+        <span class="line"><span>Sie haben</span></span>
+        <span class="line"><span>drei Wochen.</span></span>
+      </h1>
+      <p class="hero-lede">
+        Gegen eine Kündigung klagen können Sie nur drei Wochen lang. Danach gilt sie als wirksam, auch wenn sie fehlerhaft war.
+      </p>
+      <div class="hero-actions">
+        <a class="btn num" href="tel:+494000000000">Jetzt anrufen: 040 000 00 00</a>
+        <a class="btn btn--line" href="#kontakt">Rückruf anfordern</a>
+      </div>
+      <p class="hero-note">Erste Einschätzung am Telefon: kostenlos. Nur für Arbeitnehmer.</p>
+    </div>
+
+    <!-- Signature: Fristenrechner nach § 4 KSchG -->
+    <div class="calc" id="rechner">
+      <div class="calc-field">
+        <label for="calc-date">Wann kam die Kündigung an?</label>
+        <div class="calc-date-wrap">
+          <input id="calc-date" type="date" aria-describedby="calc-example">
+          <!-- eigenes Kalender-Symbol, das native liegt unsichtbar über dem ganzen Feld -->
+          <svg class="calc-date-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        </div>
+        <span class="calc-example" id="calc-example">Beispiel. Wählen Sie Ihr Datum.</span>
+      </div>
+      <div class="calc-result" aria-live="polite">
+        <span class="calc-number num" id="calc-number">15</span>
+        <span class="calc-unit" id="calc-unit">Tage bleiben Ihnen</span>
+        <p class="calc-end" id="calc-end"></p>
+      </div>
+      <p class="calc-pick" id="calc-pick" aria-live="polite">Oder tippen Sie den Tag im Kalender an.</p>
+      <div class="calc-wd" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+      <ol class="calc-days" id="calc-days" aria-labelledby="calc-pick"></ol>
+      <div class="calc-legend" aria-hidden="true">
+        <span class="lg-zugang">Zugang</span><span class="lg-past">vergangen</span><span>bleibt Ihnen</span><span class="lg-end">Fristende</span>
+      </div>
+      <p class="calc-foot">Nach § 4 KSchG und §§ 187, 188, 193 BGB, mit Hamburger Feiertagen. Ohne Gewähr.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ERSTE SCHRITTE ================= -->
+<section class="steps-wrapper" id="schritte" aria-labelledby="steps-title">
+  <div class="steps-head">
+    <h2 id="steps-title">Was Sie jetzt tun, in dieser Reihenfolge</h2>
+    <p>Vier Schritte. Keiner kostet Geld, drei schaffen Sie heute.</p>
+  </div>
+  <ol class="steps-list" id="steps-list">
+    <span class="steps-line" aria-hidden="true"><span class="steps-line-fill"></span></span>
+    <li class="step">
+      <span class="step-when">Am selben Tag</span><span class="step-dot" aria-hidden="true"></span>
+      <div><h3>Nichts unterschreiben</h3>
+        <p>Keinen Aufhebungsvertrag, keine Ausgleichsquittung. Nur den Empfang dürfen Sie bestätigen.</p>
+        <small>Datum notieren, Umschlag aufheben.</small></div>
+    </li>
+    <li class="step">
+      <span class="step-when">Bis Tag 3</span><span class="step-dot" aria-hidden="true"></span>
+      <div><h3>Arbeitsuchend melden</h3>
+        <p>Bei der Agentur für Arbeit, online oder telefonisch. Endet der Job in weniger als drei Monaten, haben Sie dafür drei Tage.</p>
+        <small>Sonst droht eine Woche Sperrzeit, auch wenn Sie klagen.</small></div>
+    </li>
+    <li class="step">
+      <span class="step-when">In Woche 1</span><span class="step-dot" aria-hidden="true"></span>
+      <div><h3>Kündigung prüfen lassen</h3>
+        <p>Form, Frist, Betriebsrat, Sonderkündigungsschutz: An einem dieser Punkte scheitern viele Kündigungen.</p>
+        <small>Mitbringen: Kündigung, Arbeitsvertrag, drei Gehaltsabrechnungen.</small></div>
+    </li>
+    <li class="step">
+      <span class="step-when">Bis Tag 21</span><span class="step-dot" aria-hidden="true"></span>
+      <div><h3>Klage einreichen</h3>
+        <p>Die Klage muss vor Fristende beim Arbeitsgericht sein. Das übernehmen wir, Sie müssen nicht hin.</p>
+        <small>Frist verpasst? Ausnahmsweise geht es nachträglich (§ 5 KSchG).</small></div>
+    </li>
+  </ol>
+</section>
+
+<!-- ================= KOSTEN ================= -->
+<section class="costs-wrapper" id="kosten" aria-labelledby="costs-title">
+  <div class="costs-head">
+    <h2 id="costs-title">Was es kostet, bevor Sie fragen müssen</h2>
+    <p>Anwaltskosten sind gesetzlich geregelt. Ihren Preis kennen Sie vor dem Auftrag, schriftlich.</p>
+  </div>
+  <ul class="cost-list">
+    <li class="cost-row"><span class="cost-name">Einschätzung am Telefon</span><span class="cost-what">15 Minuten: Lohnt sich eine Klage, was ist der nächste Schritt?</span><span class="cost-price num is-free">kostenlos</span></li>
+    <li class="cost-row"><span class="cost-name">Erstberatung</span><span class="cost-what">Bis zu einer Stunde, mit Blick in Kündigung und Vertrag.</span><span class="cost-price num">190 € netto<small>gesetzlicher Höchstbetrag</small></span></li>
+    <li class="cost-row"><span class="cost-name">Kündigungsschutzklage</span><span class="cost-what">Klage, Gütetermin, Verhandlung über Job oder Abfindung.</span><span class="cost-price">nach Gesetz (RVG)<small>vorab berechnet</small></span></li>
+    <li class="cost-row"><span class="cost-name">Aufhebungsvertrag prüfen</span><span class="cost-what">Vor der Unterschrift: Abfindung, Sperrzeit, Zeugnis.</span><span class="cost-price num">ab 350 € netto<small>Pauschale</small></span></li>
+    <li class="cost-row"><span class="cost-name">Abmahnung, Zeugnis, Lohn</span><span class="cost-what">Gegendarstellung, Zeugnis, offenes Gehalt, Überstunden.</span><span class="cost-price">Angebot vorab</span></li>
+  </ul>
+  <div class="costs-foot">
+    <p><strong>Rechtsschutzversicherung</strong>Die Deckungsanfrage stellen wir, meist am selben Tag.</p>
+    <p><strong>Wichtig zu wissen</strong>In der ersten Instanz zahlt jede Seite ihren Anwalt selbst, auch wer gewinnt (§ 12a ArbGG).</p>
+  </div>
+</section>
+
+<!-- ================= ABFINDUNG ================= -->
+<section class="sev-wrapper" id="abfindung" aria-labelledby="sev-title">
+  <div class="sev-text">
+    <h2 id="sev-title">Wie hoch wäre eine Abfindung?</h2>
+    <p>Faustformel: ein halbes Bruttomonatsgehalt pro Jahr im Betrieb. Der Start jeder Verhandlung, nicht ihr Ergebnis.</p>
+    <small>Nach § 1a KSchG. Einen festen Anspruch gibt es nur in bestimmten Fällen.</small>
+  </div>
+  <div class="sev-calc">
+    <div class="sev-result num" id="sev-result" aria-live="polite">17.500 €</div>
+    <p class="sev-formula num" id="sev-formula">0,5 × 3.500 € × 10 Jahre</p>
+    <div class="sev-controls">
+      <div class="sev-control">
+        <label for="sev-pay">Bruttogehalt im Monat <output class="num" id="sev-pay-out" for="sev-pay">3.500 €</output></label>
+        <input class="range" id="sev-pay" type="range" min="1500" max="9000" step="100" value="3500">
+      </div>
+      <div class="sev-control">
+        <label for="sev-years">Jahre im Betrieb <output class="num" id="sev-years-out" for="sev-years">10</output></label>
+        <input class="range" id="sev-years" type="range" min="1" max="35" step="1" value="10">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="faq-wrapper" id="fragen" aria-labelledby="faq-title">
+  <div>
+    <h2 id="faq-title">Was fast alle zuerst fragen</h2>
+    <p>Kurz beantwortet. Ihren Fall klären wir am Telefon.</p>
+  </div>
+  <div class="faq-list">
+    <details class="faq-item">
+      <summary>Muss ich bis zum Ende weiterarbeiten?<span class="faq-icon" aria-hidden="true"></span></summary>
+      <div class="faq-answer"><p>Ja, bis die Kündigungsfrist abläuft, außer Sie werden freigestellt. Ihr Gehalt läuft weiter.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Gilt eine Kündigung per E-Mail oder WhatsApp?<span class="faq-icon" aria-hidden="true"></span></summary>
+      <div class="faq-answer"><p>Nein. Sie braucht Papier und eigenhändige Unterschrift (§ 623 BGB). E-Mail, SMS oder WhatsApp reichen nicht.</p><small>Kommt die schriftliche Kündigung nach, läuft ab dann die Frist.</small></div>
+    </details>
+    <details class="faq-item">
+      <summary>Ich bin krankgeschrieben. Darf man mir kündigen?<span class="faq-icon" aria-hidden="true"></span></summary>
+      <div class="faq-answer"><p>Ja. Krankheit schützt nicht vor einer Kündigung, und die drei Wochen laufen trotzdem.</p></div>
+    </details>
+    <details class="faq-item">
+      <summary>Gilt der Kündigungsschutz für mich?<span class="faq-icon" aria-hidden="true"></span></summary>
+      <div class="faq-answer"><p>Meist ja: nach mehr als sechs Monaten im Betrieb und bei mehr als zehn Beschäftigten. Auch sonst kann eine Kündigung unwirksam sein, etwa wegen eines Formfehlers.</p></div>
+    </details>
+  </div>
+</section>
+
+<!-- ================= KANZLEI ================= -->
+<section class="firm-wrapper" id="kanzlei" aria-labelledby="firm-title">
+  <div class="firm-grid">
+    <img class="firm-photo" src="img/kanzlei.webp" width="895" height="1119" loading="lazy" decoding="async" alt="Fachanwältin Dr. Lena Brandt im Gespräch am Stehtisch in der Kanzlei">
+    <div class="firm-text">
+      <h2 id="firm-title">Wir vertreten nur Arbeitnehmer</h2>
+      <p>Keine Arbeitgeber, keine Konzerne, keine Interessenkonflikte. Wer anruft, spricht am selben Tag mit einer Anwältin.</p>
+      <ul class="firm-facts">
+        <li>Fachanwältin für Arbeitsrecht<span>Dr. Lena Brandt, seit 2014</span></li>
+        <li>Rückruf am selben Werktag<span>Bei laufender Frist in zwei Stunden</span></li>
+        <li>Zehn Minuten zum Arbeitsgericht<span>Rund 300 Verfahren im Jahr</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="voices">
+    <figure class="voice">
+      <blockquote>„Freitag angerufen, Montag war die Klage beim Gericht.“</blockquote>
+      <figcaption>Marco T., Lagerlogistik</figcaption>
+    </figure>
+    <figure class="voice">
+      <blockquote>„Kosten und Chancen vorher klar. Beides hat gestimmt.“</blockquote>
+      <figcaption>Sabine K., Pflege</figcaption>
+    </figure>
+    <figure class="voice">
+      <blockquote>„Fast hätte ich den Aufhebungsvertrag unterschrieben. Gut, dass ich vorher angerufen habe.“</blockquote>
+      <figcaption>Aylin D., Einzelhandel</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= KONTAKT ================= -->
+<section class="contact-wrapper" id="kontakt" aria-labelledby="contact-title">
+  <div>
+    <h2 id="contact-title">Wir rufen Sie heute zurück</h2>
+    <p>Wenige Angaben reichen. Unterlagen erst im Gespräch.</p>
+    <form class="contact-form" id="contact-form" novalidate>
+      <div class="field">
+        <label for="c-name">Name</label>
+        <input id="c-name" name="name" type="text" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="c-tel">Telefon</label>
+        <input id="c-tel" name="tel" type="tel" autocomplete="tel" inputmode="tel" required>
+      </div>
+      <div class="field">
+        <label for="c-topic">Worum geht es?</label>
+        <select id="c-topic" name="topic">
+          <option>Kündigung erhalten</option><option>Aufhebungsvertrag angeboten</option><option>Abmahnung</option>
+          <option>Zeugnis</option><option>Lohn oder Überstunden</option><option>Etwas anderes</option>
+        </select>
+      </div>
+      <div class="field" id="c-date-field">
+        <label for="c-date">Zugang der Kündigung</label>
+        <input id="c-date" name="date" type="date">
+      </div>
+      <div class="contact-submit">
+        <button class="btn" type="submit">Rückruf anfordern</button>
+        <p>Vertraulich ab der ersten Anfrage.</p>
+      </div>
+      <p class="contact-done" id="contact-done" role="status" hidden></p>
+    </form>
+  </div>
+  <div class="visit">
+    <h3>Direkt erreichen</h3>
+    <address>
+      <a class="num" href="tel:+494000000000">040 000 00 00</a><br>
+      Musterstraße 3, 22305 Hamburg<br>5 Minuten ab U/S Barmbek
+    </address>
+    <p class="visit-status" id="status-text">Montag bis Freitag erreichbar</p>
+    <table class="hours" id="hours">
+      <caption class="visually-hidden">Telefonzeiten</caption>
+      <tbody>
+        <tr data-days="1,2,3,4"><th scope="row">Mo – Do</th><td class="num">8 – 18 Uhr</td></tr>
+        <tr data-days="5"><th scope="row">Fr</th><td class="num">8 – 16 Uhr</td></tr>
+        <tr data-days="6"><th scope="row">Sa, nur Rückruf</th><td class="num">8 – 14 Uhr</td></tr>
+      </tbody>
+    </table>
+    <p class="visit-note">Samstags nur bei laufender Frist. Termine vor Ort, per Video oder Telefon.</p>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-mark" aria-hidden="true">Frist<i>.</i></div>
+  <div class="footer-meta">
+    <p>Demo-Seite von VISYBLE ONE. Kanzlei, Namen, Adresse, Preise und Stimmen sind erfunden.</p>
+    <p>Keine Rechtsberatung. Die Rechner sind unverbindliche Beispiele.</p>
+    <p><a href="#start">Nach oben</a><br><a href="https://visybleone.de/impressum">Impressum</a> · <a href="https://visybleone.de/datenschutz">Datenschutz</a><br><a href="https://visybleone.de">visybleone.de</a></p>
+  </div>
+</footer>
+
+<div class="sticky-cta" id="sticky-cta">
+  <a class="btn" href="tel:+494000000000" aria-label="Anrufen, 040 000 00 00">Anrufen</a>
+  <a class="btn btn--line" href="#kontakt">Rückruf</a>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ============================================================
+     DATUMSHILFEN
+     Alle Daten als lokale Mittagszeit, damit Sommerzeit-Wechsel
+     keinen Tag verschieben.
+     ============================================================ */
+  const DAY = 86400000;
+  const atNoon = (y, m, d) => new Date(y, m, d, 12);
+  const today = () => { const n = new Date(); return atNoon(n.getFullYear(), n.getMonth(), n.getDate()); };
+  const addDays = (d, n) => atNoon(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const diffDays = (a, b) => Math.round((a - b) / DAY);
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const parseIso = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? atNoon(+m[1], +m[2] - 1, +m[3]) : null; };
+  const longDate = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+  /* ---------- Gesetzliche Feiertage in Hamburg ---------- */
+  function easterSunday(y){                       // Gaußsche Osterformel (gregorianisch)
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return atNoon(y, month - 1, day);
+  }
+  const holidayCache = {};
+  function holidays(y){
+    if (holidayCache[y]) return holidayCache[y];
+    const e = easterSunday(y);
+    const list = [
+      atNoon(y, 0, 1),            // Neujahr
+      addDays(e, -2),             // Karfreitag
+      addDays(e, 1),              // Ostermontag
+      atNoon(y, 4, 1),            // Tag der Arbeit
+      addDays(e, 39),             // Christi Himmelfahrt
+      addDays(e, 50),             // Pfingstmontag
+      atNoon(y, 9, 3),            // Tag der Deutschen Einheit
+      atNoon(y, 9, 31),           // Reformationstag (Hamburg)
+      atNoon(y, 11, 25), atNoon(y, 11, 26),
+    ];
+    return (holidayCache[y] = new Set(list.map(iso)));
+  }
+  const isFree = d => d.getDay() === 0 || d.getDay() === 6 || holidays(d.getFullYear()).has(iso(d));
+
+  /* ============================================================
+     FRISTENRECHNER (Signature)
+     § 187 Abs. 1 BGB: Der Tag des Zugangs zählt nicht mit.
+     § 188 Abs. 2 BGB: Ende nach drei Wochen am gleichen Wochentag.
+     § 193 BGB: Fällt das Ende auf Samstag, Sonntag oder Feiertag,
+                gilt der nächste Werktag.
+     ============================================================ */
+  function deadline(zugang){
+    const nominal = addDays(zugang, 21);
+    let end = nominal;
+    while (isFree(end)) end = addDays(end, 1);
+    return { nominal, end, shifted: iso(end) !== iso(nominal) };
+  }
+
+  const dateIn = $('calc-date'), numEl = $('calc-number'), unitEl = $('calc-unit'), endEl = $('calc-end');
+  const daysEl = $('calc-days'), exampleEl = $('calc-example'), contactDate = $('c-date');
+  let shownNumber = null, tickRaf = 0;
+
+  // Zahl zählt kurz zum neuen Wert, statt hart zu springen
+  function tickTo(el, to, format = String){
+    cancelAnimationFrame(tickRaf);
+    const from = shownNumber === null || reduced.matches ? to : shownNumber;
+    if (from === to){ el.textContent = format(to); shownNumber = to; return; }
+    const start = performance.now(), dur = 420;
+    const step = now => {
+      const t = clamp((now - start) / dur, 0, 1), e = 1 - Math.pow(1 - t, 4);
+      const v = Math.round(from + (to - from) * e);
+      el.textContent = format(v);
+      if (t < 1) tickRaf = requestAnimationFrame(step); else shownNumber = to;
+    };
+    tickRaf = requestAnimationFrame(step);
+  }
+
+  const dayLabel = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const MONTH = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+  let gridShown = false;   // gestaffeltes Einblenden nur beim ersten Aufbau
+  const pickEl = $('calc-pick'), PICK_TEXT = pickEl.textContent;
+  let pickTimer = 0;
+
+  /* Kalenderraster: Montag vor (heute − 20 Tage, oder früherem Zugang)
+     bis Sonntag nach (Fristende, mindestens heute). Bleibt beim Antippen stabil. */
+  function renderGrid(z, dl){
+    const now = today();
+    const from0 = z && z < addDays(now, -20) ? z : addDays(now, -20);
+    const start = addDays(from0, -((from0.getDay() + 6) % 7));            // Montag
+    const to0 = dl && dl.end > now ? dl.end : now;
+    const last = addDays(to0, (7 - to0.getDay()) % 7);                      // Sonntag
+    const frag = document.createDocumentFragment();
+
+    for (let d = start, i = 0; d <= last; d = addDays(d, 1), i++){
+      const li = document.createElement('li'), btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day';
+      btn.style.transitionDelay = gridShown ? '0ms' : `${i * 12}ms`;
+      btn.dataset.iso = iso(d);
+      let tag = d.getDate() === 1 ? MONTH[d.getMonth()] : '';
+
+      if (z){
+        const n = diffDays(d, z);
+        if (n < 0) btn.classList.add('is-before');
+        else if (n === 0){ btn.classList.add('is-zugang'); tag = 'Zugang'; }
+        else {
+          if (d < now) btn.classList.add('is-past');
+          if (iso(d) === iso(dl.end)){ btn.classList.add('is-end'); tag = 'Ende'; }
+          else if (d > dl.end) btn.classList.add('is-after');
+          else if ((n === 21 && dl.shifted) || n > 21) btn.classList.add('is-void');
+        }
+      } else if (d <= now) btn.classList.add('is-before');
+      else btn.classList.add('is-after');
+      if (isFree(d)) btn.classList.add('is-free');
+      if (iso(d) === iso(now)) btn.classList.add('is-today');
+
+      // Nur Tage bis heute sind wählbar
+      if (d > now){ btn.setAttribute('aria-disabled', 'true'); btn.tabIndex = -1; btn.setAttribute('aria-hidden', 'true'); }
+      else btn.setAttribute('aria-label', `${dayLabel.format(d)} als Zugang wählen`);
+      if (z && iso(d) === iso(z)) btn.setAttribute('aria-pressed', 'true');
+
+      btn.innerHTML = `<span class="day-n num">${d.getDate()}</span>${tag ? `<span class="day-tag">${tag}</span>` : ''}`;
+      li.appendChild(btn);
+      frag.appendChild(li);
+    }
+    daysEl.replaceChildren(frag);
+    if (!gridShown && !reduced.matches){
+      // Kästchen beim ersten Aufbau gestaffelt einblenden
+      daysEl.classList.add('is-resetting');
+      void daysEl.offsetWidth;
+      daysEl.classList.remove('is-resetting');
+    }
+    gridShown = true;
+  }
+
+  function renderCalc(){
+    const z = parseIso(dateIn.value), now = today();
+    if (!z || z > now){
+      numEl.textContent = '?'; shownNumber = null;
+      unitEl.textContent = z ? 'Datum liegt in der Zukunft' : 'Datum wählen';
+      endEl.textContent = z ? 'Bitte wählen Sie den Tag, an dem die Kündigung bei Ihnen angekommen ist.' : '';
+      renderGrid(null, null); return;
+    }
+    const dl = deadline(z), { nominal, end, shifted } = dl;
+    const left = diffDays(end, now);
+
+    if (left > 0){
+      tickTo(numEl, left);
+      unitEl.textContent = left === 1 ? 'Tag bleibt Ihnen' : 'Tage bleiben Ihnen';
+    } else if (left === 0){
+      cancelAnimationFrame(tickRaf); numEl.textContent = '0'; shownNumber = 0;
+      unitEl.textContent = 'Tage. Die Frist endet heute.';
+    } else {
+      tickTo(numEl, -left);
+      unitEl.textContent = left === -1 ? 'Tag über der Frist' : 'Tage über der Frist';
+    }
+
+    endEl.replaceChildren();
+    const strong = document.createElement('strong');
+    strong.textContent = `Fristende: ${longDate.format(end)}, 24 Uhr.`;
+    endEl.append(strong);
+    if (shifted) endEl.append(` Eigentlich ${longDate.format(nominal).replace(/ \d{4}$/, '')}, das ist aber kein Werktag.`);
+    if (left < 0) endEl.append(' Rufen Sie trotzdem an: Ausnahmsweise ist eine nachträgliche Klage möglich (§ 5 KSchG).');
+    else if (left <= 3) endEl.append(' Knapp, aber machbar. Rufen Sie heute an.');
+
+    renderGrid(z, dl);
+  }
+
+  // Eingabe übernehmen: Hinweistext, Kontaktformular, Neuberechnung
+  function applyDate(){
+    exampleEl.textContent = 'Tag des Zugangs: Er selbst zählt nicht mit.';
+    if (parseIso(dateIn.value) && parseIso(dateIn.value) <= today()) contactDate.value = dateIn.value;
+    renderCalc();
+  }
+
+  // Start mit einem Beispiel: Zugang vor sechs Tagen
+  dateIn.max = iso(today());
+  dateIn.value = iso(addDays(today(), -6));
+  dateIn.addEventListener('input', applyDate);
+
+  // Klick irgendwo ins Feld öffnet den Datumswähler, nicht nur das Symbol
+  dateIn.addEventListener('click', () => { try { dateIn.showPicker(); } catch (e) { /* iframe oder älterer Browser: Overlay-Symbol übernimmt */ } });
+
+  // Tag im Kalender antippen = Zugang setzen
+  daysEl.addEventListener('click', e => {
+    const btn = e.target.closest('button.day');
+    if (!btn) return;
+    if (btn.getAttribute('aria-disabled') === 'true'){
+      // Zukunftstag: kurz schütteln und erklären, statt nichts zu tun
+      btn.classList.remove('is-nope'); void btn.offsetWidth; btn.classList.add('is-nope');
+      pickEl.textContent = 'Dieser Tag liegt in der Zukunft. Wählbar sind nur Tage bis heute.';
+      pickEl.classList.add('is-warn');
+      clearTimeout(pickTimer);
+      pickTimer = setTimeout(() => { pickEl.textContent = PICK_TEXT; pickEl.classList.remove('is-warn'); }, 3200);
+      return;
+    }
+    dateIn.value = btn.dataset.iso;
+    applyDate();
+    const again = daysEl.querySelector(`[data-iso="${btn.dataset.iso}"]`);
+    if (again && document.activeElement === document.body) again.focus({ preventScroll: true });   // Fokus nach Neuaufbau halten
+  });
+  renderCalc();
+
+  /* ============================================================
+     ERSTE SCHRITTE – Linie folgt dem Scrollen
+     ============================================================ */
+  const stepsList = $('steps-list'), stepEls = [...stepsList.querySelectorAll('.step')];
+  function updateSteps(){
+    if (reduced.matches){ stepEls.forEach(s => s.classList.add('is-reached')); return; }
+    const r = stepsList.getBoundingClientRect();
+    const p = clamp((window.innerHeight * 0.62 - r.top) / r.height, 0, 1);
+    stepsList.style.setProperty('--p', p.toFixed(4));
+    stepEls.forEach(s => s.classList.toggle('is-reached', s.offsetTop <= p * r.height + 4));
+  }
+  let scrollRaf = 0;
+  window.addEventListener('scroll', () => {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; updateSteps(); });
+  }, { passive: true });
+  window.addEventListener('resize', updateSteps);
+  updateSteps();
+
+  /* ============================================================
+     ABFINDUNG – Faustformel: 0,5 × Bruttomonatsgehalt × Jahre
+     ============================================================ */
+  const euro = n => `${n.toLocaleString('de-DE')} €`;
+  const pay = $('sev-pay'), years = $('sev-years'), sevResult = $('sev-result');
+  let sevShown = null, sevRaf = 0;
+  function renderSev(){
+    const p = Number(pay.value), y = Number(years.value), target = Math.round(0.5 * p * y);
+    $('sev-pay-out').textContent = euro(p);
+    $('sev-years-out').textContent = String(y);
+    $('sev-formula').textContent = `0,5 × ${euro(p)} × ${y} ${y === 1 ? 'Jahr' : 'Jahre'}`;
+    cancelAnimationFrame(sevRaf);
+    if (sevShown === null || reduced.matches){ sevResult.textContent = euro(target); sevShown = target; return; }
+    const from = sevShown, start = performance.now();
+    const step = now => {
+      const t = clamp((now - start) / 300, 0, 1), e = 1 - Math.pow(1 - t, 3);
+      sevShown = Math.round((from + (target - from) * e) / 50) * 50;
+      sevResult.textContent = euro(t < 1 ? sevShown : target);
+      if (t < 1) sevRaf = requestAnimationFrame(step); else sevShown = target;
+    };
+    sevRaf = requestAnimationFrame(step);
+  }
+  pay.addEventListener('input', renderSev); years.addEventListener('input', renderSev);
+  renderSev();
+
+  /* ============================================================
+     KONTAKT – Demo-Absenden
+     ============================================================ */
+  contactDate.max = iso(today());
+  // Zugangsdatum nur bei „Kündigung erhalten“ abfragen
+  const topic = $('c-topic'), dateField = $('c-date-field');
+  const syncDateField = () => { dateField.hidden = topic.value !== 'Kündigung erhalten'; };
+  topic.addEventListener('change', syncDateField);
+  syncDateField();
+  $('contact-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('c-name'), tel = $('c-tel'), done = $('contact-done');
+    done.hidden = false;
+    if (!name.value.trim()){ done.textContent = 'Bitte nennen Sie uns Ihren Namen, damit wir wissen, nach wem wir fragen.'; name.focus(); return; }
+    if (tel.value.replace(/\D/g, '').length < 6){ done.textContent = 'Bitte geben Sie eine Telefonnummer an, unter der wir Sie heute erreichen.'; tel.focus(); return; }
+    done.textContent = `Demo: Hier ginge Ihre Rückruf-Anfrage zum Thema „${$('c-topic').value}“ raus. Es wurden keine Daten gesendet.`;
+  });
+
+  /* ============================================================
+     ERREICHBARKEIT – live, Hamburger Ortszeit
+     ============================================================ */
+  const HOURS = { 1:[8,18], 2:[8,18], 3:[8,18], 4:[8,18], 5:[8,16], 6:[8,14] };   // 0 = Sonntag
+  const DAYS = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  function updateStatus(){
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Berlin', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false,
+    }).formatToParts(new Date());
+    const get = t => parts.find(p => p.type === t).value;
+    const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
+    const time = (parseInt(get('hour'), 10) % 24) + parseInt(get('minute'), 10) / 60;
+    document.querySelectorAll('#hours tr').forEach(tr => tr.classList.toggle('is-today', tr.dataset.days.split(',').includes(String(day))));
+    const t = HOURS[day], text = $('status-text');
+    if (t && time >= t[0] && time < t[1]){ text.textContent = `Jetzt erreichbar, heute bis ${t[1]} Uhr`; return; }
+    if (t && time < t[0]){ text.textContent = `Heute ab ${t[0]} Uhr erreichbar`; return; }
+    for (let i = 1; i <= 7; i++){
+      const d = (day + i) % 7;
+      if (HOURS[d]){ text.textContent = `Gerade nicht besetzt. ${i === 1 ? 'Morgen' : DAYS[d]} ab ${HOURS[d][0]} Uhr, oder Rückruf anfordern.`; return; }
+    }
+  }
+  try { updateStatus(); setInterval(updateStatus, 60000); } catch (e) { /* statischer Text bleibt */ }
+
+  /* ============================================================
+     BURGER-MENÜ – öffnen, schließen per Link, Esc oder Klick daneben
+     ============================================================ */
+  const navBar = document.querySelector('.nav-bar'), navToggle = $('nav-toggle');
+  function setNav(open){
+    navBar.classList.toggle('is-open', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+  }
+  navToggle.addEventListener('click', () => setNav(!navBar.classList.contains('is-open')));
+  $('nav-menu').addEventListener('click', e => { if (e.target.closest('a')) setNav(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && navBar.classList.contains('is-open')){ setNav(false); navToggle.focus(); } });
+  document.addEventListener('click', e => { if (navBar.classList.contains('is-open') && !navBar.contains(e.target)) setNav(false); });
+
+  /* ============================================================
+     MOBILE-STICKY-CTA
+     ============================================================ */
+  const sticky = $('sticky-cta');
+  let heroCtaGone = false, formVisible = false;
+  const syncSticky = () => sticky.classList.toggle('is-visible', heroCtaGone && !formVisible);
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(([en]) => { heroCtaGone = !en.isIntersecting && en.boundingClientRect.top < 0; syncSticky(); })
+      .observe(document.querySelector('.hero-actions'));
+    new IntersectionObserver(([en]) => { formVisible = en.isIntersecting; syncSticky(); }, { threshold: 0.15 })
+      .observe($('contact-form'));
+  } else { sticky.classList.add('is-visible'); }
+})();
+</script>
+</body>
+</html>
