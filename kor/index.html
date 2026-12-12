@@ -234,6 +234,10 @@ fieldset.field{border:0;padding:0;margin:0}
   min-height:52px;padding:0 14px;border-radius:6px;font-size:1.0625rem;width:100%;
   background:#1E1916;border:1.5px solid var(--rule);color-scheme:dark;
 }
+/* iOS: Datums-/Select-Felder sonst zentriert, überbreit und mit Systemoptik */
+.field input,.field select{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}
+.field input::-webkit-date-and-time-value{text-align:left}
+.field select{padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23B9AE9F' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
 .field input:focus-visible,.field select:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .stepper{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;min-height:52px;border:1.5px solid var(--rule);border-radius:6px;background:#1E1916}
 .stepper button{appearance:none;background:none;border:0;cursor:pointer;height:100%;min-height:49px;font-size:1.5rem;font-weight:700;line-height:1;transition:transform 160ms var(--ease-press)}
@@ -242,7 +246,7 @@ fieldset.field{border:0;padding:0;margin:0}
 .stepper output{text-align:center;font-weight:700;font-size:1.125rem}
 .seat-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
 .seat-choice label{
-  display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:64px;padding:10px 14px;border-radius:6px;cursor:pointer;
+  display:flex;flex-direction:column;justify-content:flex-start;gap:2px;min-height:64px;padding:12px 14px;border-radius:6px;cursor:pointer;
   border:1.5px solid var(--rule);background:#1E1916;font-weight:700;font-size:1.0625rem;
   transition:background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }
@@ -323,6 +327,12 @@ fieldset.field{border:0;padding:0;margin:0}
   .grill-photos{grid-template-columns:minmax(0,1fr)}
   .reserve-form{grid-template-columns:minmax(0,1fr)}
   .hero-lede{font-size:1.0625rem}
+  /* Hero entschlacken */
+  .hero-content{row-gap:20px;padding-top:12px}
+  .hero-status span{display:none}                      /* Telefon steht schon in Nav und Sticky-CTA */
+  .glut-readout{display:flex;align-items:center;gap:14px}
+  .glut-temp{font-size:2.25rem}
+  .glut-label{margin-top:0;font-size:0.9375rem;line-height:1.35;max-width:12rem}
 }
 @media (prefers-reduced-motion: reduce){
   .hero-headline .line > span,.hero-lede,.hero-actions,.glut-readout{animation:none}
@@ -493,7 +503,7 @@ fieldset.field{border:0;padding:0;margin:0}
 <section class="reserve-wrapper" id="reservieren" aria-labelledby="reserve-title">
   <div>
     <h2 id="reserve-title">Platz reservieren</h2>
-    <p class="reserve-slogan">Mach den Abend zur Kor-Memory.</p>
+    <p class="reserve-slogan">Mach den Abend zur <span style="white-space:nowrap">Kor-Memory.</span></p>
     <form class="reserve-form" id="reserve-form" novalidate>
       <div class="field">
         <label for="r-date">Datum</label>
@@ -967,8 +977,12 @@ fieldset.field{border:0;padding:0;margin:0}
      ============================================================ */
   buildGlut(); wakeGlut(); layoutSkewer();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSkewer);
-  let resizeRaf = 0;
+  let resizeRaf = 0, lastW = window.innerWidth;
   window.addEventListener('resize', () => {
+    // Ein- und ausfahrende Browserleisten (Google-App, Safari) feuern resize nur mit neuer Höhe:
+    // ignorieren, sonst springt die Seite und Canvas/Spieß werden mitten im Scrollen neu aufgebaut
+    if (window.innerWidth === lastW && matchMedia('(hover: none)').matches) return;
+    lastW = window.innerWidth;
     cancelAnimationFrame(resizeRaf);
     resizeRaf = requestAnimationFrame(() => { buildGlut(); wakeGlut(); layoutSkewer(); });
   });
