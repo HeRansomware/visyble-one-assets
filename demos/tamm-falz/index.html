@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">   <!-- fiktiver Betrieb mit Platzhalterdaten: nicht in Google -->
+<meta name="theme-color" content="#EAE2D2">
+<title>Tamm &amp; Falz – Bauklempnerei Ottensen</title>
+<meta name="claude:search" content="Demo-Website einer fiktiven Bauklempnerei in Hamburg-Ottensen. Ein Fallrohr läuft vom Hero durch die ganze Seite, ein roter Tropfen folgt dem Scroll und kommt im Angebotsformular an. Warmes Papier-Beige mit Petrolblau und Signalrot, schmale Display-Schrift, Preisliste, Projekte, Ablauf, Materialvergleich und Anfrageformular. Portfolio-Demo einer Webdesign-Agentur.">
+<!-- Fonts lokal statt Google Fonts (DSGVO: keine IP-Übertragung an Google), nur latin-Subset -->
+<link rel="preload" href="fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family:"Big Shoulders Display"; font-weight:500; font-display:swap; src:url(fonts/big-shoulders-display-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Big Shoulders Display"; font-weight:700; font-display:swap; src:url(fonts/big-shoulders-display-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Big Shoulders Display"; font-weight:800; font-display:swap; src:url(fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Big Shoulders Display"; font-weight:900; font-display:swap; src:url(fonts/big-shoulders-display-latin-900-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Figtree"; font-weight:400; font-display:swap; src:url(fonts/figtree-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Figtree"; font-weight:500; font-display:swap; src:url(fonts/figtree-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family:"Figtree"; font-weight:600; font-display:swap; src:url(fonts/figtree-latin-600-normal.woff2) format("woff2"); }
+</style>
+<style>
+  /* VOICE: norddeutsch nüchtern, präzise, Werkstatt statt Showroom
+     IDEA: die Seite ist eine Regenleitung – Rinne unter der Nav, Fallrohr bis ins Formular
+     PICTURE: Fallrohr + Tropfen als Scroll-Fortschritt (Signature)
+     COLOUR/TYPE: Papier, Petrol (Rohr), Tinte, Signalrot-Akzent · Big Shoulders Display + Figtree
+     LAYOUT: Inhalt links vom Rohr, Rail/Labels rechts davon */
+  :root {
+    --zink-hell:#EAE2D2; --zink-mittel:#ACA39A; --zink-dunkel:#184B65; --ink:#2A2320; --mennige:#CF252D; --weiss:#F6F1E7;
+    --orange:#F6694C; --warmgrau:#989086;          /* Palette: Papier, Stein, Petrol, Tinte, Signalrot */
+    --display:"Big Shoulders Display", Impact, sans-serif; --text:Figtree, system-ui, sans-serif;
+    --pipe-x:76.4%;                      /* Fallrohr-Position (1100 / 1440), gilt für Hero und Sektionen */
+    --nav-h:80px;
+    --r-lg:14px; --r:8px; --r-sm:6px;   /* Radien: Flächen/Fotos · Bedienelemente · kleine Labels */
+    --ease-out:cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; min-width:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--zink-hell); color:var(--ink); font:400 1.0625rem/1.55 var(--text); overflow-x:clip; }
+  a { color:inherit; }
+  h2 { font:900 clamp(3.5rem, 7.2vw, 6.5rem)/0.9 var(--display); letter-spacing:-0.01em; text-wrap:balance; }
+  h3 { font:700 2rem/1 var(--display); }
+  .muted { opacity:.72; }
+  body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:30; opacity:.07; mix-blend-mode:multiply;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .btn { font:600 1rem var(--text); background:var(--mennige); color:var(--weiss); border:0; border-radius:var(--r); padding:1.1rem 1.75rem; cursor:pointer; text-decoration:none; display:inline-block; transition:transform 160ms var(--ease-out), background-color 160ms ease; }
+  .btn:active { transform:scale(.97); }
+  @media (hover:hover) { .btn:hover { background:#B01E25; } }
+  a:focus-visible, .btn:focus-visible, input:focus-visible { outline:3px solid var(--mennige); outline-offset:2px; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="page" id="page">
+
+  <!-- ===================== SIGNATURE: Rinne + Fallrohr + Tropfen (über Hero und alle Sektionen) ===================== -->
+  <style>
+    .page { position:relative; max-width:90rem; margin:0 auto; }
+    /* Rinne unter der Nav, Bogen, Fallrohr nach unten */
+    .pipe-main { position:absolute; top:var(--nav-h); left:-8px; width:calc(var(--pipe-x) + 12px); bottom:calc(19rem + 6rem);
+                 border-top:8px solid var(--zink-dunkel); border-right:8px solid var(--zink-dunkel); border-top-right-radius:40px; pointer-events:none; z-index:2; }
+    /* Einlauf: Rohr knickt unten Richtung Formular ab */
+    /* Bogen endet exakt an der rechten Formularkante (Sektion = pipe-x − 3rem), statt ins Formular zu ragen */
+    .pipe-end { position:absolute; bottom:19rem; height:6rem; left:calc(var(--pipe-x) - 3rem); width:calc(3rem + 4px);
+                border-right:8px solid var(--zink-dunkel); border-bottom:8px solid var(--zink-dunkel); border-bottom-right-radius:2.5rem; pointer-events:none; z-index:2; }
+    /* Tropfen-Schiene: Tropfen klebt per position:sticky (läuft im Compositor → kein Ruckeln auf iOS/Android).
+       top/height der Schiene setzt JS (Start im Hero bis kurz vor den Einlauf). */
+    .drop-track { position:absolute; left:calc(var(--pipe-x) - 12px); width:24px; z-index:4; pointer-events:none; }
+    .drop { position:sticky; top:var(--drop-top, 368px); width:24px; height:24px; border-radius:50%; background:var(--mennige);
+            box-shadow:0 0 0 4px var(--zink-hell); pointer-events:none; }
+    .drop::after { content:""; position:absolute; inset:-4px; border-radius:50%; border:2px solid var(--mennige); opacity:0; }
+    .drop.is-arrived::after { animation:splash 900ms var(--ease-out) 2; }
+    @keyframes splash { from { transform:scale(1); opacity:.9; } to { transform:scale(3.2); opacity:0; } }
+    .drop-label { position:absolute; left:calc(100% + 2rem); top:-2px; white-space:nowrap; font-size:.8125rem; line-height:1.35; transition:opacity 220ms ease; }
+    .drop-label b { display:block; font-weight:600; font-size:.875rem; font-variant-numeric:tabular-nums; }
+    .drop-label.is-hidden { opacity:0; }
+    /* Rohrschellen + Rail-Labels (per JS je Sektion gesetzt) */
+    .schelle { position:absolute; left:calc(var(--pipe-x) - 15px); width:30px; height:8px; border-radius:2px; background:var(--zink-dunkel); z-index:3; }
+    .rail { position:absolute; z-index:3; left:calc(var(--pipe-x) + 2.25rem); font:500 .8125rem/1.4 var(--text); opacity:.72; margin-top:-.4rem; }
+    /* Helle Varianten auf dem Petrol-Band (Material) */
+    .rail.on-band, .drop-label.on-band { color:var(--weiss); }
+    .schelle.on-band { background:var(--zink-hell); }
+  </style>
+  <div class="pipe-main" id="pipe" aria-hidden="true"></div>
+  <div class="pipe-end" id="pipeEnd" aria-hidden="true"></div>
+  <div class="schelle hero-schelle" style="top:330px" aria-hidden="true"></div>
+  <div class="schelle hero-schelle" style="top:640px" aria-hidden="true"></div>
+  <div class="drop-track" id="dropTrack" aria-hidden="true">
+    <div class="drop" id="drop">
+      <div class="drop-label" id="dropLabel"><b id="meter">Dem Tropfen nach</b><span class="muted" id="meterSub">11,4 m bis zum Angebot</span></div>
+    </div>
+  </div>
+
+  <!-- ===================== HERO ===================== -->
+  <style>
+    .hero { position:relative; min-height:clamp(720px, 92svh, 860px); padding:0 4rem 3.5rem; display:flex; flex-direction:column; }
+    .nav { position:relative; z-index:25; height:var(--nav-h); display:flex; align-items:center; justify-content:space-between; gap:2rem; }
+    .brand { font:800 1.875rem/1 var(--display); text-decoration:none; }
+    .nav-links { display:flex; gap:2.25rem; list-style:none; }
+    .nav-links a { font-weight:500; font-size:.9375rem; text-decoration:none; background:linear-gradient(var(--mennige),var(--mennige)) 0 100%/0 2px no-repeat; transition:background-size 240ms var(--ease-out); padding-bottom:2px; }
+    @media (hover:hover) { .nav-links a:hover { background-size:100% 2px; } }
+    .nav-actions { display:flex; align-items:center; gap:1.25rem; font-weight:600; font-size:.9375rem; }
+    .nav-actions a { text-decoration:none; }
+    .nav-actions .btn { padding:.7rem 1.1rem; font-size:.875rem; }
+    /* Burger: nur ≤64rem sichtbar */
+    .nav-toggle { display:none; width:44px; height:44px; flex:none; flex-direction:column; justify-content:center; align-items:center; gap:6px; background:none; border:1.5px solid var(--ink); border-radius:var(--r); cursor:pointer; }
+    .nav-toggle span { display:block; width:18px; height:2px; background:var(--ink); transition:transform 240ms var(--ease-out); }
+    .nav.is-open .nav-toggle span:first-child { transform:translateY(4px) rotate(45deg); }   /* zwei Balken werden zum X */
+    .nav.is-open .nav-toggle span:last-child { transform:translateY(-4px) rotate(-45deg); }
+    .nav-toggle:focus-visible { outline:3px solid var(--mennige); outline-offset:2px; }
+
+    .hero-main { width:calc(var(--pipe-x) - 8rem); flex:1; display:flex; flex-direction:column; justify-content:flex-start; padding-top:2.6rem; }
+    .hero h1 { font:900 clamp(4rem, 10.4vw, 10.25rem)/.88 var(--display); letter-spacing:-0.005em; margin-left:-.04em; }
+    .hero h1 span, .hero-second { display:block; }
+    @media (min-width:56.01rem) { .hero h1 span { white-space:nowrap; } }   /* Desktop: exakt „Wasser findet / jeden Weg.“ */
+    .hero-second { font:500 clamp(1.75rem, 4.3vw, 3.9rem)/1 var(--display); color:var(--zink-dunkel); margin-top:clamp(1.25rem, 2.4vw, 2.25rem); }   /* Platz für Unterlängen (g, j) */
+    .hero-content { display:grid; gap:1.75rem; margin-top:clamp(2.5rem, 6vh, 4rem); }
+    .hero-sub { max-width:30rem; font-size:1.125rem; opacity:.86; }
+    .cta-row { display:flex; flex-wrap:wrap; align-items:center; gap:1rem 1.5rem; }
+    .cta-row a:not(.btn) { font-weight:500; text-underline-offset:3px; }
+    .trust { display:flex; flex-wrap:wrap; gap:.5rem 2rem; list-style:none; font-weight:500; font-size:.8125rem; opacity:.72; }
+
+    /* Rechte Spalte neben dem Rohr: Wetter-Modul + Bild */
+    .hero-side { position:absolute; top:116px; bottom:3.5rem; left:calc(var(--pipe-x) + 2.5rem); right:4rem; display:flex; flex-direction:column; justify-content:space-between; gap:1.5rem; }
+    .weather small { display:block; font-weight:500; font-size:.8125rem; opacity:.72; }
+    .weather strong { display:block; text-wrap:balance; font:700 2.875rem/.96 var(--display); margin:.35rem 0 .6rem; }
+    .weather p { font-size:.875rem; opacity:.86; }
+    .weather a { display:inline-block; margin-top:.5rem; font-weight:600; font-size:.875rem; text-underline-offset:3px; }
+    .weather .src { display:none; font-size:.6875rem; opacity:.6; margin-top:.4rem; }
+    .weather.is-live .src { display:block; }
+    .ph { background:var(--zink-mittel); border-radius:var(--r-lg); display:flex; flex-direction:column; justify-content:flex-end; padding:1rem; font-size:.8125rem; line-height:1.45; }
+    .ph b { font-size:.75rem; }
+    .hero-side figure { position:absolute; top:19.5rem; bottom:0; left:0; right:0; display:flex; flex-direction:column; }   /* 116px + 19.5rem ≈ 430px: frei vom Tropfen-Label */
+    .hero-photo { position:relative; flex:1; min-height:0; border-radius:var(--r-lg); overflow:hidden; background:var(--zink-mittel); }
+    .hero-img { display:block; width:100%; height:100%; object-fit:cover; object-position:52% 30%; }
+    /* Unteres Drittel: weichgezeichnete Kopie, per Maske weich eingeblendet */
+    .hero-img-blur { position:absolute; inset:0; filter:blur(9px); transform:scale(1.06);
+      -webkit-mask-image:linear-gradient(to bottom, transparent 58%, #000 76%); mask-image:linear-gradient(to bottom, transparent 58%, #000 76%); }
+    .hero-quote { position:absolute; left:0; right:0; bottom:0; height:40%; padding:1rem; display:flex; flex-direction:column; justify-content:flex-end; gap:.35rem; color:var(--weiss);
+      background:linear-gradient(to bottom, rgba(42,35,32,0) 0%, rgba(42,35,32,.5) 100%); }   /* leichte Abdunklung für Lesbarkeit */
+    .hero-quote b { font-weight:600; font-size:.75rem; opacity:.9; }
+    .hero-quote q { quotes:"„" "“"; font:600 1.4rem/1.05 var(--display); text-wrap:balance; }
+    .hero-side figcaption { font-size:.8125rem; opacity:.72; margin-top:.75rem; }
+
+    /* Load-in: Zeilen schieben sich hoch, gestaffelt */
+    .rise { animation:rise 900ms var(--ease-out) both; }
+    .rise.d1 { animation-delay:80ms; } .rise.d2 { animation-delay:160ms; } .rise.d3 { animation-delay:320ms; } .rise.d4 { animation-delay:440ms; }
+    @keyframes rise { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:none; } }
+  </style>
+  <header class="hero" id="top">
+    <nav class="nav" aria-label="Hauptnavigation">
+      <a class="brand" href="#top">Tamm &amp; Falz</a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#leistungen">Leistungen &amp; Preise</a></li>
+        <li><a href="#projekte">Projekte</a></li>
+        <li><a href="#werkstatt">Werkstatt</a></li>
+        <li><a href="#angebot">Kontakt</a></li>
+      </ul>
+      <div class="nav-actions"><a href="tel:+4940000000">040 000 00 00</a><a class="btn" href="#angebot">Termin anfragen</a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Menü"><span></span><span></span></button></div>
+    </nav>
+
+    <div class="hero-main">
+      <div>
+        <h1><span class="rise">Wasser findet</span><span class="rise d1">jeden Weg.</span></h1>
+        <p class="hero-second rise d2">Wir bauen ihm den richtigen.</p>
+      </div>
+      <div class="hero-content rise d3">
+        <p class="hero-sub">Dachrinnen, Fallrohre und Metalldächer aus Kupfer und Zink. Für Altbauten zwischen Ottensen und Blankenese, gefertigt in der eigenen Werkstatt.</p>
+        <div class="cta-row"><a class="btn" href="#angebot">Dach ansehen lassen</a><a href="tel:+4940000000">oder anrufen: 040 000 00 00</a></div>
+        <ul class="trust"><li>★ 4,9 aus 37 Google-Bewertungen</li><li>Meisterbetrieb seit 1987</li><li>Werkstatt in Ottensen</li><li>Mo–Fr 7–17 Uhr, Notdienst bis 22 Uhr</li></ul>
+      </div>
+    </div>
+
+    <aside class="hero-side rise d4">
+      <!-- Wetter-Modul: live über Open-Meteo, sonst statischer Demo-Zustand -->
+      <div class="weather" id="weather">
+        <small>Hamburg, heute</small>
+        <strong data-w="title">Regen ab 14 Uhr</strong>
+        <p data-w="text">Tropft es schon irgendwo? Unser Notdienst ist bis 22 Uhr erreichbar.</p>
+        <a data-w="link" href="tel:+4940000000">Notdienst anrufen</a>
+        <span class="src">Wetterdaten: Open-Meteo</span>
+      </div>
+      <figure>
+        <div class="hero-photo">
+          <img class="hero-img" src="img/hero-inhaber.webp" width="864" height="1152" alt="Klempnermeister Jens Tamm in Arbeitsjacke neben dem offenen Werkstattwagen, ein Kupferrohr in der Hand" fetchpriority="high">
+          <img class="hero-img hero-img-blur" src="img/hero-inhaber.webp" width="864" height="1152" alt="" aria-hidden="true">
+          <figcaption class="hero-quote"><b>Jens Tamm, Inhaber</b><q>Was an Ihr Haus kommt, kanten wir selbst.</q></figcaption>
+        </div>
+      </figure>
+    </aside>
+  </header>
+
+  <!-- ===================== SEKTIONEN (Grundgerüst) ===================== -->
+  <style>
+    section { --gap-title:3rem; position:relative; padding:clamp(6rem, 9vw, 8.5rem) 0 0 4rem; width:calc(var(--pipe-x) - 3rem); }
+    section > p.lead { max-width:34rem; margin-top:1.25rem; font-size:1.125rem; }
+    section > h2 + *:not(.lead), section > .lead + * { margin-top:var(--gap-title) !important; }   /* ein Wert für alle Sektionen */
+  </style>
+
+  <!-- 1 LEISTUNGEN & PREISE · Aufmaßliste statt Karten, Zeilen-Hover -->
+  <style>
+    .prices { border-top:2px solid var(--ink); }
+    .prices li { list-style:none; display:grid; grid-template-columns:minmax(0,14rem) minmax(0,1fr) 11rem; gap:2rem; align-items:baseline; padding:1.4rem .75rem; border-bottom:1px solid rgba(42,35,32,.25);
+                 transition:background-color 200ms ease; }
+    .prices li > :not(.price) { transition:transform 200ms var(--ease-out); }   /* Hover-Versatz per transform statt padding (kein Layout pro Frame) */
+    .prices h3 { font-size:2.25rem; line-height:.95; }
+    .prices li > span:not(.price) { font-size:.9375rem; opacity:.86; }
+    .prices .price { font:800 1.75rem/1 var(--display); white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; transition:color 200ms ease; }
+    @media (hover:hover) and (pointer:fine) { .prices li:hover { background:var(--weiss); } .prices li:hover > :not(.price) { transform:translateX(.75rem); } .prices li:hover .price { color:var(--mennige); } }
+    .fine { margin-top:1.25rem; font-size:.8125rem; }
+  </style>
+  <section id="leistungen">
+    <h2>Was es kostet, steht hier.</h2>
+    <p class="lead">Kein „Preis auf Anfrage“. Den genauen Betrag nennen wir nach dem Aufmaß, den Rahmen kennen Sie vorher.</p>
+    <ul class="prices">
+      <li><h3>Dachrinne erneuern</h3><span>Kupfer oder Titanzink, halbrund oder Kasten, mit neuen Rinnenhaltern</span><span class="price">ab 85 € je m</span></li>
+      <li><h3>Fallrohr tauschen</h3><span>mit Schellen, Bögen und Anschluss ans Standrohr</span><span class="price">ab 70 € je m</span></li>
+      <li><h3>Gaube verkleiden</h3><span>Stehfalz, alle Anschlüsse gefalzt oder gelötet</span><span class="price">ab 1.900 €</span></li>
+      <li><h3>Stehfalzdach</h3><span>Aufmaß, Unterkonstruktion und Deckung aus einer Hand</span><span class="price">ab 190 € je m²</span></li>
+      <li><h3>Schornstein einfassen</h3><span>Einfassung und Verwahrung in Kupfer oder Zink</span><span class="price">ab 650 €</span></li>
+      <li><h3>Notdienst</h3><span>Wassereintritt provisorisch abdichten, Schaden dokumentieren</span><span class="price">ab 140 €</span></li>
+    </ul>
+    <p class="fine muted">Alle Preise inkl. MwSt. Ein Gerüst, falls nötig, steht als eigene Position im Angebot.</p>
+  </section>
+
+  <!-- 2 PROJEKTE · Bento-Block: großes Bild links, rechts Bild + CTA-Kachel, unten Panorama -->
+  <style>
+    .bento { display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); grid-template-rows:repeat(2, clamp(12rem, 17vw, 16rem)) auto; gap:1rem; }
+    .bento > * { position:relative; border-radius:var(--r-lg); overflow:hidden; }
+    .tile-a { grid-column:1 / 8; grid-row:1 / 3; }
+    .tile-b { grid-column:8 / 13; grid-row:1; }
+    .tile-c { grid-column:8 / 13; grid-row:2; }
+    .tile-cta { grid-column:1 / 13; grid-row:3; }
+    .bento img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--zink-mittel); transition:transform 700ms var(--ease-out); }
+    @media (hover:hover) { .bento figure:hover img { transform:scale(1.04); } }      /* Bild zoomt beim Hover leicht */
+    .bento figcaption { position:absolute; left:1rem; bottom:1rem; right:1rem; margin:0; width:fit-content; max-width:calc(100% - 2rem);
+                        background:var(--weiss); padding:.6rem .85rem; border-radius:var(--r-sm); font-size:.875rem; line-height:1.35; }
+    .tile-cta { background:var(--zink-dunkel); color:var(--weiss); padding:1.4rem 1.75rem; display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap; text-decoration:none; }
+    .tile-cta strong { font:800 clamp(1.75rem, 2.6vw, 2.4rem)/1 var(--display); }
+    .tile-cta span { display:flex; align-items:center; gap:.75rem; font-weight:600; font-size:.9375rem; }
+    .tile-cta span::after { content:"→"; font-size:1.4rem; transition:transform 240ms var(--ease-out); }
+    @media (hover:hover) { .tile-cta:hover span::after { transform:translateX(6px); } }
+  </style>
+  <section id="projekte">
+    <h2>Zuletzt auf diesen Dächern.</h2>
+    <div class="bento">
+      <figure class="tile-a"><img src="img/projekt-gruenderzeit.webp" width="499" height="497" loading="lazy" alt="Gründerzeithaus aus rotem Backstein mit neuer Kupferrinne und Fallrohr, nasses Kopfsteinpflaster">
+        <figcaption><b>Gründerzeithaus, Ottensen.</b> 38 m Kupferrinne, vier Fallrohre.</figcaption></figure>
+      <figure class="tile-b"><img src="img/projekt-gaube.webp" width="497" height="498" loading="lazy" alt="Gaube mit Stehfalz-Verkleidung aus Titanzink und petrolblauem Fenster" style="object-position:50% 40%">
+        <figcaption><b>Stadtvilla, Othmarschen.</b> Zwei Gauben in Titanzink.</figcaption></figure>
+      <figure class="tile-c"><img src="img/projekt-werkstattdach.webp" width="499" height="498" loading="lazy" alt="Stehfalzdach einer Hinterhof-Werkstatt von oben, nass nach Regen" style="object-position:50% 45%">
+        <figcaption><b>Hinterhof-Werkstatt, Bahrenfeld.</b> 140 m² Stehfalzdach.</figcaption></figure>
+      <a class="tile-cta" href="#angebot"><strong>Ihr Dach als Nächstes?</strong><span>Begehung anfragen</span></a>
+    </div>
+  </section>
+
+  <!-- 3 ABLAUF · Gefälle-Linie zeichnet sich beim Eintritt -->
+  <style>
+    .steps { position:relative; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1.5rem; }
+    .steps::before { content:""; position:absolute; left:0; right:0; top:0; height:6px; background:var(--zink-dunkel); transform-origin:0 50%; transform:rotate(1.4deg) scaleX(1); transition:transform 900ms var(--ease-out); }
+    .steps.is-waiting::before { transform:rotate(1.4deg) scaleX(0); }
+    .steps li { list-style:none; padding-top:2.25rem; }
+    .steps li:nth-child(2) { margin-top:.6rem; } .steps li:nth-child(3) { margin-top:1.2rem; } .steps li:nth-child(4) { margin-top:1.8rem; }
+    .steps .n { font:900 3.5rem/1 var(--display); color:var(--zink-dunkel); }   /* Petrol für Nummern, Rot bleibt exklusiv für CTAs + Tropfen */
+    .steps h3 { margin:.25rem 0 .5rem; }
+    .steps p { font-size:.9375rem; }
+  </style>
+  <section id="ablauf">
+    <h2>Vier Schritte, mit Gefälle.</h2>
+    <ol class="steps is-waiting" id="steps">
+      <li><div class="n">1</div><h3>Begehung</h3><p>Wir steigen rauf und fotografieren jede Naht. Sie sehen, was wir sehen.</p></li>
+      <li><div class="n">2</div><h3>Aufmaß &amp; Angebot</h3><p>Festpreis mit allen Positionen, schriftlich, ohne Kleingedrucktes.</p></li>
+      <li><div class="n">3</div><h3>Werkstatt</h3><p>Jedes Teil kanten wir in Ottensen passend vor.</p></li>
+      <li><div class="n">4</div><h3>Montage</h3><p>Sauber montiert, Altmaterial nehmen wir mit.</p></li>
+    </ol>
+  </section>
+
+  <!-- 4 MATERIAL · Alterungsverlauf als Farbstreifen -->
+  <style>
+    .material { background:var(--zink-dunkel); color:var(--weiss); border-radius:var(--r-lg); padding:3rem; display:grid; grid-template-columns:1fr 1fr; gap:3rem; }
+    /* Band: volle Breite in Petrol bricht den Spalten-Rhythmus; Inhalt bleibt links vom Rohr, Rohr-Segment kommt per JS darüber */
+    #material.band { width:auto; z-index:3; background:var(--zink-dunkel); color:var(--weiss);
+      margin:clamp(6rem, 9vw, 8.5rem) calc(50% - 50vw) 0;
+      padding:clamp(5rem, 7vw, 6.5rem) calc(50vw - 50% + 100% - var(--pipe-x) + 3rem) clamp(5rem, 7vw, 6.5rem) calc(50vw - 50% + 4rem); }
+    .band .material { background:none; border-radius:0; padding:0; }
+    .band-pipe { position:absolute; left:calc(var(--pipe-x) - 4px); width:8px; background:rgba(243,239,232,.3); z-index:3; pointer-events:none; }
+    .age { height:5.5rem; border-radius:var(--r-sm); margin-bottom:1.5rem; }
+    .age.kupfer { background:linear-gradient(90deg, #D99262 0%, #A4623A 30%, #5A3722 55%, #4A6558 75%, #74B8A5 100%); }
+    .age.zink { background:linear-gradient(90deg, #C9D0D4 0%, #9AA5AB 45%, #7F8B92 100%); }
+    .material p { margin-top:.75rem; font-size:1rem; opacity:.86; }
+    .scale { display:flex; justify-content:space-between; font-size:.75rem; opacity:.72; margin-top:-1rem; margin-bottom:1.25rem; }
+  </style>
+  <section id="material" class="band">
+    <h2>Kupfer oder Zink?</h2>
+    <div class="material">
+      <div><div class="age kupfer"></div><div class="scale"><span>neu</span><span>nach Jahren</span><span>nach Jahrzehnten</span></div>
+        <h3>Kupfer</h3><p>Glänzt nur kurz, wird braun und mit den Jahren grün. Passt zu Backstein und Gründerzeit.</p></div>
+      <div><div class="age zink"></div><div class="scale"><span>neu</span><span>nach Jahren</span><span>nach Jahrzehnten</span></div>
+        <h3>Titanzink</h3><p>Wird mattgrau und bleibt ruhig. Passt zu Putzfassaden und Neubau, kostet weniger.</p></div>
+    </div>
+  </section>
+
+  <!-- 5 STIMMEN · Bewertungs-Kachel links, Stimmen rechts (gleiche Block-Logik wie Projekte) -->
+  <style>
+    .voices { display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:1rem; }
+    .rating { grid-column:1 / 5; grid-row:1 / 3; background:var(--weiss); border-radius:var(--r-lg); padding:2rem; display:flex; flex-direction:column; justify-content:space-between; gap:2rem; }
+    .rating .score { font:900 clamp(5rem, 8vw, 7rem)/.85 var(--display); }
+    .stars { color:var(--ink); font-size:1.25rem; letter-spacing:.15em; margin-top:.75rem; }
+    .rating p { font-size:.9375rem; }
+    .rating a { font-weight:600; font-size:.9375rem; text-underline-offset:3px; }
+    .voice { border-top:2px solid var(--ink); padding:1.5rem 0 0; display:flex; flex-direction:column; justify-content:space-between; gap:1.5rem; }
+    .voice.big { grid-column:5 / 13; }
+    .voice.small:nth-of-type(2) { grid-column:5 / 9; } .voice.small:nth-of-type(3) { grid-column:9 / 13; }
+    .voice q { quotes:"„" "“"; font:500 1.5rem/1.15 var(--display); text-wrap:pretty; }
+    .voice.big q { font-size:clamp(1.9rem, 2.8vw, 2.5rem); }
+    .who { display:flex; align-items:center; gap:.75rem; font-size:.875rem; line-height:1.35; }
+    .who i { flex:none; width:2.5rem; height:2.5rem; border-radius:50%; display:grid; place-items:center; font:700 1rem var(--display); font-style:normal; background:var(--zink-mittel); color:var(--ink); }
+    .who b { display:block; font-weight:600; }
+    .who span { opacity:.72; }
+  </style>
+  <section id="stimmen">
+    <h2>Was Kunden sagen.</h2>
+    <div class="voices">
+      <div class="rating">
+        <div><div class="score">4,9</div><div class="stars" aria-label="4,9 von 5 Sternen">★★★★★</div></div>
+        <p>aus 37 Google-Bewertungen. Wir antworten auf jede, auch auf die kritischen.</p>
+        <a href="#angebot">Selbst eine Begehung anfragen</a>
+      </div>
+      <figure class="voice big"><q>Die alte Zinkrinne war durch. Wir haben Fotos von jeder Naht bekommen, das Angebot kam zwei Tage später, und am Ende blieb es beim Festpreis.</q>
+        <figcaption class="who"><i>KM</i><span><b>Katrin M., Eigentümerin</b>Rinnensanierung, Ottensen</span></figcaption></figure>
+      <figure class="voice small"><q>Einziger Betrieb, der Termine von sich aus bestätigt und sauber abrechnet.</q>
+        <figcaption class="who"><i>HV</i><span><b>Hausverwaltung, Altona</b>40 Altbauten in Betreuung</span></figcaption></figure>
+      <figure class="voice small"><q>Samstagabend Wasser in der Dachwohnung, Sonntag früh stand jemand auf dem Dach.</q>
+        <figcaption class="who"><i>JR</i><span><b>Jonas R., Mieter</b>Notdienst, Bahrenfeld</span></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 5b FRAGEN · klassische Einwände vor dem Formular, ohne JS (details/summary) -->
+  <style>
+    .faq { border-top:2px solid var(--ink); }
+    .faq details { border-bottom:1px solid rgba(42,35,32,.25); }
+    .faq summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:1.5rem; padding:1.3rem .75rem; font:700 1.75rem/1.05 var(--display); }
+    .faq summary::-webkit-details-marker { display:none; }
+    .faq summary::after { content:"+"; flex:none; font:500 2rem/1 var(--text); color:var(--zink-dunkel); transition:transform 240ms var(--ease-out); }
+    .faq details[open] summary::after { transform:rotate(45deg); }   /* + wird zum × */
+    .faq summary:focus-visible { outline:3px solid var(--mennige); outline-offset:-3px; }
+    .faq details p { max-width:40rem; padding:0 .75rem 1.5rem; font-size:1rem; opacity:.86; }
+  </style>
+  <section id="fragen">
+    <h2>Bevor Sie fragen.</h2>
+    <div class="faq">
+      <details><summary>Brauche ich ein Gerüst?</summary><p>Bei Rinnen bis zum zweiten Stock reicht meist unser Hubsteiger. Bei höheren Altbauten oder Dacharbeiten ja. Das Gerüst steht dann als eigene Position im Angebot, ohne Aufschlag.</p></details>
+      <details><summary>Welche Gewährleistung gibt es?</summary><p>Fünf Jahre auf Arbeiten am Gebäude, wie gesetzlich für Bauwerke vorgesehen. Bei der Abnahme bekommen Sie die Fotos aller Nähte.</p></details>
+      <details><summary>Wie schnell geht es?</summary><p>Die Begehung meist innerhalb einer Woche. Eine Rinne montieren wir in ein bis zwei Tagen, Dächer und Gauben planen wir nach Aufmaß.</p></details>
+      <details><summary>Muss ich zu Hause sein?</summary><p>Nur zur Begehung und zur Abnahme. Bei vermieteten Häusern sprechen wir uns direkt mit der Hausverwaltung ab.</p></details>
+    </div>
+  </section>
+
+  <!-- 6 WERKSTATT & ZEITEN -->
+  <style>
+    .place { display:grid; grid-template-columns:5fr 7fr; gap:3rem; align-items:stretch; }
+    .place > div:first-child { display:flex; flex-direction:column; justify-content:space-between; gap:1.5rem; }
+    .place address { margin-bottom:0; }
+    .place .map { width:100%; height:100%; min-height:18rem; object-fit:cover; border-radius:var(--r-lg); background:var(--zink-mittel); }
+    .hours { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+    .hours td { padding:.7rem 0; border-bottom:1px solid rgba(42,35,32,.25); } .hours td:last-child { text-align:right; font-weight:600; }
+    address { font-style:normal; margin-bottom:1.5rem; }
+  </style>
+  <section id="werkstatt">
+    <h2>Hinterhof, Ottensen.</h2>
+    <div class="place">
+      <div>
+        <address>Tamm &amp; Falz Bauklempnerei<br>Musterhof 12 (Hinterhof)<br>22765 Hamburg<br><a href="tel:+4940000000">040 000 00 00</a></address>
+        <table class="hours">
+          <tr><td>Montag bis Freitag</td><td>7–17 Uhr</td></tr>
+          <tr><td>Samstag</td><td>Aufmaß nach Termin</td></tr>
+          <tr><td>Notdienst</td><td>täglich bis 22 Uhr</td></tr>
+        </table>
+      </div>
+      <img class="map" src="img/karte-ottensen.webp" width="1084" height="700" loading="lazy" alt="Kartenausschnitt Ottensen mit Markierung der Werkstatt im Hinterhof">
+    </div>
+  </section>
+
+  <!-- 7 EINLAUF · Tropfen kommt im Formular an -->
+  <style>
+    .offer { padding-bottom:9rem; }
+    .form { background:var(--weiss); border-radius:var(--r-lg); padding:2.5rem; display:grid; grid-template-columns:1fr 1fr; gap:1.5rem 2rem; border-right:8px solid var(--zink-dunkel); transition:border-color 400ms ease; }
+    .form.is-arrived { border-right-color:var(--mennige); }
+    .form fieldset { grid-column:1 / -1; border:0; }
+    .form legend, .form label { display:block; font-weight:600; font-size:.9375rem; margin-bottom:.5rem; }
+    .chips { display:flex; flex-wrap:wrap; gap:.6rem; }
+    .chips label { position:relative; margin:0; font-weight:500; padding:.7rem 1rem; border:1.5px solid var(--ink); border-radius:var(--r); cursor:pointer; transition:background-color 160ms ease, color 160ms ease; }
+    .chips input { position:absolute; opacity:0; }
+    .chips label:has(input:checked) { background:var(--ink); color:var(--weiss); }
+    .chips label:has(input:focus-visible) { outline:3px solid var(--mennige); outline-offset:2px; }
+    .form input[type=text], .form input[type=tel] { width:100%; font:inherit; font-size:1rem; padding:.9rem 1rem; border:1.5px solid var(--ink); border-radius:var(--r); background:transparent; min-height:3rem; }
+    .form .send { grid-column:1 / -1; display:flex; gap:1.5rem; align-items:center; flex-wrap:wrap; }
+    /* Foto-Upload als gestrichelte Zone, Input unsichtbar aber fokussierbar */
+    .form .dropzone { position:relative; display:flex; align-items:center; gap:.6rem; min-height:3rem; margin:0; padding:.9rem 1rem; border:1.5px dashed var(--ink); border-radius:var(--r); font-weight:500; cursor:pointer; transition:background-color 160ms ease; }
+    .form .dropzone::before { content:"+"; font:600 1.25rem/1 var(--text); color:var(--zink-dunkel); }
+    .form .dropzone input { position:absolute; width:1px; height:1px; opacity:0; }
+    .form .dropzone span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .form .dropzone:has(input:focus-visible) { outline:3px solid var(--mennige); outline-offset:2px; }
+    .form .dropzone.has-files { border-style:solid; }
+    @media (hover:hover) { .form .dropzone:hover { background:var(--zink-hell); } }
+    .form-owner { display:none; }   /* Inhaberfoto im Formular nur mobil (Hero-Foto ist dort ausgeblendet) */
+    .sent { grid-column:1 / -1; display:none; font:700 2rem/1.05 var(--display); }
+    .form.is-sent > :not(.sent) { display:none; } .form.is-sent .sent { display:block; }
+  </style>
+  <section id="angebot" class="offer">
+    <h2>Hier kommt das Wasser an.</h2>
+    <p class="lead">Vier kurze Angaben, ein Foto hilft zusätzlich. Wir melden uns innerhalb eines Werktags.</p>
+    <form class="form" id="form" novalidate>
+      <figure class="form-owner"><img src="img/hero-inhaber.webp" width="864" height="1152" loading="lazy" alt="Klempnermeister Jens Tamm in Arbeitsjacke">
+        <figcaption><b>Jens Tamm ruft Sie zurück.</b><span class="muted">Inhaber und Klempnermeister, seit 1987 in Ottensen.</span></figcaption></figure>
+      <fieldset><legend>Worum geht es?</legend>
+        <div class="chips">
+          <label><input type="radio" name="t" value="rinne" checked><span>Rinne oder Fallrohr</span></label>
+          <label><input type="radio" name="t" value="dach"><span>Dach</span></label>
+          <label><input type="radio" name="t" value="gaube"><span>Gaube oder Fassade</span></label>
+          <label><input type="radio" name="t" value="akut"><span>Es tropft gerade</span></label>
+        </div>
+      </fieldset>
+      <div><label for="name">Name</label><input id="name" type="text" autocomplete="name" placeholder="Vor- und Nachname"></div>
+      <div><label for="tel">Telefon für den Rückruf</label><input id="tel" type="tel" autocomplete="tel" placeholder="040 …"></div>
+      <div><label for="plz">Postleitzahl</label><input id="plz" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="22765" maxlength="5"></div>
+      <div><label for="foto">Foto vom Schaden <span class="muted">(optional)</span></label>
+        <label class="dropzone" id="fotoZone"><input id="foto" type="file" accept="image/*" multiple><span id="fotoText">Foto aufnehmen oder auswählen</span></label></div>
+      <div class="send"><button class="btn" type="submit" id="sendBtn">Dach ansehen lassen</button><span class="muted" style="font-size:.875rem" id="sendNote">Begehung im Hamburger Stadtgebiet kostenlos.</span></div>
+      <p class="sent">Danke. In der echten Seite ginge die Anfrage jetzt raus – das hier ist eine Demo.</p>
+    </form>
+  </section>
+</div>
+
+<!-- ===================== FOOTER + MOBILE ===================== -->
+<style>
+  footer.site { background:var(--ink); color:var(--weiss); padding:3rem 4rem; display:flex; justify-content:space-between; gap:2rem; flex-wrap:wrap; font-size:.875rem; }
+  footer.site strong { font:800 1.75rem var(--display); display:block; }
+  .sticky-cta { display:none; }
+  /* ≤64rem: Links wandern ins Burger-Panel unter der Nav */
+  @media (max-width:64rem) {
+    .nav-toggle { display:inline-flex; }
+    .nav-links { display:none; position:absolute; top:calc(100% - .5rem); left:0; right:0; flex-direction:column; gap:0; padding:.25rem 1.25rem; background:var(--weiss); border:2px solid var(--ink); border-radius:var(--r-lg); box-shadow:0 12px 32px rgba(42,35,32,.18); }
+    .nav.is-open .nav-links { display:flex; }
+    .nav-links li + li { border-top:1px solid rgba(42,35,32,.2); }
+    .nav-links a { display:block; padding:1rem 0; font-size:1.0625rem; background:none; }
+  }
+  /* ≤72rem: rechte Hero-Spalte wird zu schmal (Wetter-Text kollidiert mit Tropfen-Label) → Wetter + Inhaberfoto unter den Hero-Text, nebeneinander */
+  @media (max-width:72rem) {
+    .hero { min-height:auto; }
+    .hero-side { position:static; width:calc(var(--pipe-x) - 8rem); margin-top:3.5rem; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:2.5rem; align-items:end; }
+    .hero-side figure { position:static; }
+    .hero-photo { flex:none; aspect-ratio:4/5; }
+    .hero-schelle { display:none; }   /* feste Hero-Schellen passen nur zur Desktop-Hero-Höhe */
+  }
+  @media (max-width:56rem) {
+    :root { --pipe-x:calc(100% - 1.25rem); --nav-h:68px; }
+    .hero { padding:0 2.75rem 2.5rem 1.25rem; min-height:auto; }
+    .nav-actions .btn { display:none; }
+    .hero-main { width:100%; padding-top:2rem; }
+    .hero h1 { font-size:clamp(3.5rem, 17vw, 6rem); }
+    .hero-side { position:static; width:auto; margin-top:2.5rem; display:block; }
+    .pipe-end { left:calc(var(--pipe-x) - 1.5rem); width:calc(1.5rem + 4px); border-bottom-right-radius:1.25rem; }   /* mobil: Formularkante liegt 1,5rem links vom Rohr */
+    .hero-side figure { display:none; }
+    .hero-schelle { display:none; }                /* feste Hero-Schellen nur Desktop */
+    section { padding:5rem 2.75rem 0 1.25rem; width:100%; }
+    .rail, .drop-label { display:none; }
+    .prices li, .material, .place, .form { grid-template-columns:minmax(0,1fr); gap:.5rem 0; } .material, .form { gap:2rem; padding:1.5rem; }
+    .bento, .voices { grid-template-columns:minmax(0,1fr); }
+    .bento > *, .voices > * { grid-column:1 / -1 !important; grid-row:auto !important; }
+    .bento { grid-template-rows:none; grid-auto-rows:auto; } .bento figure { aspect-ratio:4/3; } .rating { gap:1.25rem; }
+    .steps { grid-template-columns:repeat(2, minmax(0,1fr)); } 
+    footer.site { padding:2.5rem 1.25rem 6rem; }
+    .sticky-cta { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:20; gap:.5rem; padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom)); background:var(--zink-hell); border-top:2px solid var(--ink); }
+    .sticky-cta a { flex:1; text-align:center; padding:.9rem .5rem; border-radius:var(--r); font-weight:600; text-decoration:none; border:1.5px solid var(--ink); }
+    .sticky-cta a.primary { background:var(--mennige); color:var(--weiss); border-color:var(--mennige); }
+    #material.band { margin-top:5rem; padding:4.5rem calc(50vw - 50% + 2.75rem) 4.5rem calc(50vw - 50% + 1.25rem); }
+    /* Inhaberbild volle Formularbreite, Text unten im Bild, Schatten hebt es von der Formularfläche ab */
+    .form-owner { grid-column:1 / -1; display:block; position:relative; margin:0; aspect-ratio:4/5; border-radius:var(--r-lg); overflow:hidden; background:var(--zink-mittel);
+                  box-shadow:0 2px 4px rgba(42,35,32,.12), 0 16px 36px -10px rgba(42,35,32,.45); }
+    .form-owner img { display:block; width:100%; height:100%; object-fit:cover; object-position:52% 25%; }
+    .form-owner figcaption { position:absolute; left:0; right:0; bottom:0; padding:5rem 1.25rem 1.25rem; color:var(--weiss);
+                             background:linear-gradient(to bottom, rgba(42,35,32,0) 0%, rgba(42,35,32,.78) 100%); }   /* Verlauf für Lesbarkeit */
+    .form-owner b { display:block; font:700 1.9rem/1 var(--display); margin-bottom:.35rem; }
+    .form-owner span { display:block; font-size:.875rem; opacity:.88; }
+    .faq summary { font-size:1.5rem; padding:1.1rem 0; } .faq details p { padding:0 0 1.25rem; }
+  }
+  @media (max-width:30rem) { .nav-actions > a[href^="tel"] { display:none; } }   /* sehr schmal: Anrufen liegt in der Sticky-Leiste */
+</style>
+<footer class="site">
+  <div><strong>Tamm &amp; Falz</strong>Bauklempnerei Ottensen. Fiktiver Betrieb, Demo von VISYBLE ONE.<br><span style="opacity:.6">Preise, Bewertungen, Namen und Adressen sind Platzhalter.</span></div>
+  <div><a href="https://visybleone.de/impressum">Impressum</a> · <a href="https://visybleone.de/datenschutz">Datenschutz</a></div>   <!-- Demo liegt unter visybleone.de → dessen Rechtstexte gelten -->
+</footer>
+<div class="sticky-cta"><a href="tel:+4940000000">Anrufen</a><a class="primary" href="#angebot">Termin anfragen</a></div>
+
+<script>
+{
+  // ---------- Helper ----------
+  var REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var page = $('page'), pipe = $('pipe'), pipeEnd = $('pipeEnd'), track = $('dropTrack'), drop = $('drop'), label = $('dropLabel'),
+      meter = $('meter'), meterSub = $('meterSub'), form = $('form'), hero = $('top');
+  var TOTAL = 11.4;                 // Rohrlänge in Metern (Label im Hero)
+  var START = 368;                  // Ruheposition des Tropfens im Hero (wie Moodframe, y=368)
+  var ticking = false, intro = true, arrived = false, bandTop = 0, bandBottom = 0;   // band*: Bereich des Petrol-Bands (für Label-Farbe)
+  var shift = 0;                    // zusätzlicher Versatz nur fürs Aufholen am Seitenende
+
+  // ---------- Regenlauf: Tropfen klebt per CSS sticky in seiner Schiene, JS zählt nur Meter + holt am Ende auf ----------
+  function endY() { return pipeEnd.offsetTop + pipeEnd.offsetHeight - 40; }   // kurz vor dem Einlauf-Bogen
+  function layoutTrack() {           // Schiene von der Startposition bis zum Rohrende
+    track.style.top = START + 'px';
+    track.style.height = (endY() - START + 24) + 'px';
+  }
+  function setShift(s) {             // nur schreiben, wenn sich etwas ändert (auf Phones meist nie)
+    s = Math.round(s);
+    if (s !== shift) { shift = s; drop.style.transform = s ? 'translateY(' + s + 'px)' : ''; }
+  }
+  function update() {
+    ticking = false;
+    if (intro) return;                                                          // Intro-Tropfen nicht überschreiben
+    var pageTop = page.getBoundingClientRect().top + window.scrollY;
+    var end = endY();
+    var base = Math.max(START, Math.min(end, window.scrollY + START - pageTop)); // dort hält sticky den Tropfen (368px unter Viewport-Top)
+    // Ist die Seite zu kurz, um das Rohrende per Sticky zu erreichen: Restweg auf den letzten 400px Scroll aufholen
+    var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    var gap = Math.max(0, end - (maxScroll + START - pageTop));
+    setShift(Math.min(end - base, gap * Math.max(0, Math.min(1, (window.scrollY - (maxScroll - 400)) / 400))));
+    var y = base + shift;
+    var p = (y - START) / (end - START);
+    // Label: Startzustand im Hero, im Hero unterwegs ausblenden (kollidiert sonst mit Bild), danach Meterzähler
+    var heroBottom = hero.offsetTop + hero.offsetHeight;
+    label.classList.toggle('on-band', y > bandTop - 10 && y < bandBottom);       // Label hell, solange der Tropfen übers Band läuft
+    if (p < 0.01) { meter.textContent = 'Dem Tropfen nach'; meterSub.textContent = '11,4 m bis zum Angebot'; label.classList.remove('is-hidden'); }
+    else { label.classList.toggle('is-hidden', y < heroBottom + 40);
+           meter.textContent = p >= 0.995 ? 'angekommen' : 'noch ' + (TOTAL * (1 - p)).toFixed(1).replace('.', ',') + ' m';
+           meterSub.textContent = p >= 0.995 ? 'Ihr Angebot startet hier' : 'bis zum Angebot'; }
+    // Ankunft: Splash am Tropfen + Formularkante färbt sich
+    var now = p >= 0.995;
+    if (now !== arrived) { arrived = now; drop.classList.toggle('is-arrived', now); form.classList.toggle('is-arrived', now); }
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () { placeMarks(); onScroll(); });
+
+  // ---------- Intro: Tropfen löst sich aus der Rinne und fällt auf Startposition ----------
+  function runIntro() {
+    if (REDUCE || window.scrollY > 50) { intro = false; update(); return; }
+    // Tropfen relativ zu seiner Startposition in die Rinne hochsetzen, dann fallen lassen
+    drop.style.transform = 'translateY(' + (parseInt(getComputedStyle(pipe).top, 10) - 8 - START) + 'px)';
+    label.classList.add('is-hidden');
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      drop.style.transition = 'transform 1100ms cubic-bezier(0.55, 0, 0.85, 0.35)';   // ease-in = Schwerkraft
+      drop.style.transform = '';
+      setTimeout(function () { drop.style.transition = ''; shift = 0; intro = false; update(); }, 1150);
+    }); });
+  }
+
+  // ---------- Rohrschellen + Rail-Labels: je Sektion eine Schelle auf Höhe der Headline ----------
+  var names = { leistungen: 'Leistungen & Preise', projekte: 'Projekte', ablauf: 'Ablauf', material: 'Material', stimmen: 'Stimmen', fragen: 'Fragen', werkstatt: 'Werkstatt & Zeiten', angebot: 'Angebot' };
+  function placeMarks() {
+    layoutTrack();                   // Tropfen-Schiene an aktuelle Seitenhöhe anpassen
+    document.querySelectorAll('.schelle.js, .rail, .band-pipe').forEach(function (n) { n.remove(); });
+    // Rohrsegment über dem Band (das echte Rohr liegt dahinter) – zuerst anhängen, damit Schellen darüber liegen
+    var band = $('material'), bp = document.createElement('div');
+    bandTop = band.offsetTop; bandBottom = bandTop + band.offsetHeight;
+    bp.className = 'band-pipe'; bp.style.top = bandTop + 'px'; bp.style.height = band.offsetHeight + 'px';
+    page.appendChild(bp);
+    Object.keys(names).forEach(function (id) {
+      var sec = $(id), top = sec.offsetTop + sec.querySelector('h2').offsetTop + 28;
+      var onBand = sec.classList.contains('band') ? ' on-band' : '';             // helle Variante auf dem Band
+      var s = document.createElement('div'); s.className = 'schelle js' + onBand; s.style.top = top + 'px';
+      var l = document.createElement('div'); l.className = 'rail' + onBand; l.style.top = top + 'px'; l.textContent = names[id];
+      page.appendChild(s); page.appendChild(l);
+    });
+  }
+
+  // ---------- Gefälle-Linie zeichnet sich beim Eintritt (Inhalt bleibt ohne JS sichtbar) ----------
+  var steps = $('steps');
+  if ('IntersectionObserver' in window) {
+    var stepsObs = new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { steps.classList.remove('is-waiting'); o.disconnect(); } }, { rootMargin: '0px 0px -20% 0px' });
+    stepsObs.observe(steps);
+  } else { steps.classList.remove('is-waiting'); }
+
+  // ---------- Wetter-Modul: live (Open-Meteo, ohne Key), Fallback = statischer Demo-Zustand ----------
+  function setWeather(state) {
+    var w = $('weather');
+    var T = {
+      now:  { t: 'Es regnet gerade', x: 'Tropft es irgendwo durch? Unser Notdienst ist bis 22 Uhr erreichbar.', l: 'Notdienst anrufen', h: 'tel:+4940000000' },
+      dry:  { t: 'Heute trocken', x: 'Guter Tag, um Rinnen und Dach ansehen zu lassen, bevor der nächste Regen kommt.', l: 'Begehung anfragen', h: '#angebot' }
+    };
+    var d = state.type === 'later' ? { t: 'Regen ab ' + state.hour + ' Uhr', x: T.now.x, l: T.now.l, h: T.now.h } : T[state.type];
+    w.querySelector('[data-w=title]').textContent = d.t;
+    w.querySelector('[data-w=text]').textContent = d.x;
+    var a = w.querySelector('[data-w=link]'); a.textContent = d.l; a.setAttribute('href', d.h);
+    w.classList.add('is-live');
+  }
+  var url = 'https://api.open-meteo.com/v1/forecast?latitude=53.55&longitude=9.93&hourly=precipitation,precipitation_probability&current=precipitation&timezone=Europe%2FBerlin&forecast_days=1';
+  if (window.fetch) {
+    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.current && j.current.precipitation > 0.05) return setWeather({ type: 'now' });
+      var h = new Date().getHours(), times = j.hourly.time;
+      for (var i = 0; i < times.length; i++) {
+        var hour = parseInt(times[i].slice(11, 13), 10);
+        if (hour > h && hour <= 22 && (j.hourly.precipitation[i] >= 0.2 || j.hourly.precipitation_probability[i] >= 60)) return setWeather({ type: 'later', hour: hour });
+      }
+      setWeather({ type: 'dry' });
+    }).catch(function () { /* blockiert oder offline: Demo-Zustand im HTML bleibt stehen */ });
+  }
+
+  // ---------- Formular: Chip „Es tropft gerade“ schaltet auf Notdienst, Absenden nur als Demo ----------
+  var sendBtn = $('sendBtn'), sendNote = $('sendNote');
+  form.addEventListener('change', function (e) {
+    if (e.target.name !== 't') return;
+    var akut = e.target.value === 'akut';
+    sendBtn.textContent = akut ? 'Rückruf in 30 Minuten' : 'Dach ansehen lassen';
+    sendNote.textContent = akut ? 'Notdienst täglich bis 22 Uhr. Schneller geht’s per Anruf: 040 000 00 00' : 'Begehung im Hamburger Stadtgebiet kostenlos.';
+  });
+  form.addEventListener('submit', function (e) { e.preventDefault(); form.classList.add('is-sent'); });
+
+  // ---------- Burger-Menü (≤64rem): auf/zu, schließt bei Linkklick und Escape ----------
+  var nav = document.querySelector('.nav'), navBtn = $('navToggle');
+  function setNav(open) { nav.classList.toggle('is-open', open); navBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  navBtn.addEventListener('click', function () { setNav(!nav.classList.contains('is-open')); });
+  nav.querySelectorAll('.nav-links a').forEach(function (a) { a.addEventListener('click', function () { setNav(false); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('is-open')) { setNav(false); navBtn.focus(); } });
+
+  // ---------- Foto-Upload: Auswahl im Feld anzeigen (Demo, nichts wird hochgeladen) ----------
+  var foto = $('foto'), fotoText = $('fotoText'), fotoZone = $('fotoZone');
+  foto.addEventListener('change', function () {
+    var n = foto.files.length;
+    fotoText.textContent = n === 0 ? 'Foto aufnehmen oder auswählen' : n === 1 ? foto.files[0].name : n + ' Fotos ausgewählt';
+    fotoZone.classList.toggle('has-files', n > 0);
+  });
+
+  // ---------- Start ----------
+  placeMarks(); runIntro();
+  window.addEventListener('load', function () { placeMarks(); onScroll(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placeMarks(); onScroll(); });
+}
+</script>
+</body>
+</html>
