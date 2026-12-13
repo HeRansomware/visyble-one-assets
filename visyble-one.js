@@ -1918,6 +1918,18 @@
       if (en[0].isIntersecting) preload();
     }, { rootMargin: PRELOAD }).observe(ref);
 
+    /* GEAENDERT 13.12. — SPEICHER AUF iOS:
+       Canvas, Vollbild-Glas (backdrop-filter 60px) und Vorschaubilder
+       blieben als Grafik-Ebenen im Speicher, auch weit ausserhalb der
+       Section. Folge am iPhone: farbige Artefakt-Linien an anderen Stellen
+       der Seite (Hero), weg nach Tippen. Ausserhalb eines halben
+       Viewports Abstand setzt .is-off die Stage auf display:none
+       (Embed-CSS) — der Canvas-Inhalt bleibt dabei erhalten. */
+    ref.classList.add('is-off');
+    new IntersectionObserver(function (en) {
+      ref.classList.toggle('is-off', !en[0].isIntersecting);
+    }, { rootMargin: '50% 0px' }).observe(ref);
+
     if (!REDUCE) {
       new IntersectionObserver(function (en) {
         if (en[0].isIntersecting) startLoop();
