@@ -15,6 +15,7 @@
      41  WORKFLOW  Horizontaler Track (ab Desktop)
      42  WORKFLOW  Scroll Stack (ab Tablet)
      50  ABOUT     Titel-Stack + Wort-Reveal
+     55  REFERENZEN Clip, Glas, Showcase (ohne Pin, CSS sticky)
      60  PRICING   Electric Border
      70  FAQ       Hover-Logik
      80  CONTACT   Fill-State
@@ -1548,6 +1549,409 @@
     onFonts(start);
     setTimeout(start, 3000);     // Sicherheitsnetz, falls fonts.ready haengt
   })();
+  /* ===================================================================
+     55  REFERENZEN — CLIP, GLAS, SHOWCASE
+     NEU 13.12. — Port des Prototyps (Artifact "Referenzen-Section").
+
+     Ablauf beim Scrollen (p = 0..1 ueber die Sticky-Strecke):
+       0.00–0.45  Clip als Bildsequenz (Frames 0–48, endet vor dem Sprechen)
+       0.45–0.52  Halt auf Blickkontakt
+       0.04–0.20  Intro blendet aus
+       0.52–0.62  Glas-Blur steigt gleichmaessig
+       0.62–0.78  UI hebt sich gestaffelt aus dem Glas ab
+       0.78–0.88  erste Demo-Vorschau blendet ein
+       0.88–1.00  frei bedienbar, Section laeuft aus
+
+     BEWUSST KEIN GSAP-PIN: .ref-sticky ist CSS position:sticky (im
+     Designer). Grund wie Block 50 mobil: der Compositor haelt sticky
+     selbst, kein Nachziehen auf iOS, und kein zweiter Pin direkt hinter
+     dem About-Pin, der dessen Messung verschieben koennte.
+     Deshalb auch kein ScrollTrigger hier — Block 99 muss nichts wissen.
+     Die Position wird pro Frame aus getBoundingClientRect gelesen; das
+     beruecksichtigt automatisch das Pin-Spacing von Block 50.
+
+     Der Loop laeuft NUR, solange die Section im Bild ist
+     (IntersectionObserver) — sonst null Kosten.
+
+     Effekt-CSS liegt im Embed in der Section (Designer), nicht im Head.
+     Dateien: assets.visybleone.de/referenzen/frames/{d,m}/000–048.webp
+              assets.visybleone.de/referenzen/hero/<slug>-{d,m,t}.webp
+     =================================================================== */
+  (function () {
+    var ref = qs('[data-ref]');
+    if (!ref) return;
+
+    /* ---------- Stellschrauben ---------- */
+    var BASE     = 'https://assets.visybleone.de/referenzen/';
+    var FRAMES   = 49;      // Frames 000–048; Clip endet, bevor Ken den Mund oeffnet
+    var CLIP_END = 0.45;    // bis hier laeuft der Clip
+    var BLUR_A   = 0.52;    // Ende des Halts / Blur-Start
+    var BLUR_B   = 0.62;    // voller Blur
+    var BLUR_PX  = 60;      // Endwert Blur
+    var TINT     = 0.78;    // Endwert Toenung (= #161618c7 aus dem Embed)
+    var LERP     = 0.18;    // Glaettung des Fortschritts, wie Lenis
+    var PARALLAX = 0.25;    // Ein-/Ausstieg: Stage laeuft 0.75x -> liegt "unter" den Nachbarn
+    var FACE_Y   = 2.6;     // Bildausschnitt: >2 schiebt nach oben, Gesicht bleibt im Bild
+    var PRELOAD  = '150% 0px';  // Frames laden ~1.5 Viewports vorher
+    var VISIBLE  = 5;       // sichtbare Thumbs; Endlos-Leiste erst bei mehr Projekten
+    var CTA_EVERY = 3;      // Endlos-Modus: "Ihr Betrieb?" nach jeder 3. Karte
+
+    /* ---------- Daten ----------
+       type: 'demo' | 'client'. Die CTA-Karte wird automatisch angehaengt.
+       Spaeter ggf. CMS-Collection "Referenzen" (braucht Plan-Upgrade). */
+    var PROJECTS = [
+      { type: 'demo', slug: 'tamm-falz', name: 'Tamm & Falz',
+        branch: 'Bauklempnerei \u00b7 Ottensen',
+        feats: 'Wetter-Modul, Notdienst-Umschaltung, Foto-Upload',
+        url: 'https://demo.visybleone.de/tamm-falz/' },
+      { type: 'demo', slug: 'kor', name: 'Kor',
+        branch: 'Ocakba\u015f\u0131 \u00b7 Eimsb\u00fcttel',
+        feats: 'Grill-Karte, Tischreservierung, wischbare Spie\u00dfe',
+        url: 'https://demo.visybleone.de/kor/' },
+      { type: 'demo', slug: 'frist', name: 'Frist',
+        branch: 'Arbeitsrecht f\u00fcr Arbeitnehmer \u00b7 Barmbek',
+        feats: 'Fristenrechner, Kontakt je nach Lage',
+        url: 'https://demo.visybleone.de/frist/' }
+    ];
+    var CTA = { type: 'cta' };
+
+    /* ---------- Elemente (Struktur aus dem Designer) ---------- */
+    var sticky  = qs('.ref-sticky', ref);
+    var stage   = qs('.ref-stage', ref);
+    var cwrap   = qs('.ref-canvas-wrap', ref);
+    var bgwrap  = qs('.ref-bgwrap', ref);
+    var glass   = qs('.ref-glass', ref);
+    var intro   = qs('.ref-intro', ref);
+    var ui      = qs('.ref-ui', ref);
+    var head    = qs('.ref-head', ref);
+    var bar     = qs('.ref-bar', ref);
+    var meter   = qs('.ref-meter', ref);
+    var count   = qs('.ref-count', ref);
+    var fill    = qs('.ref-line-fill', ref);
+    var info    = qs('.ref-info', ref);
+    if (!sticky || !stage || !cwrap || !bgwrap || !glass || !bar || !info) return;
+
+    /* ---------- 55.1  Hilfen ---------- */
+    function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function seg(p, a, b) { return clamp01((p - a) / (b - a)); }
+    function ease(t) { return 1 - Math.pow(1 - t, 3); }   // cubic out
+    function pad(n, l) { n = String(n); while (n.length < l) n = '0' + n; return n; }
+    function isDesk() { return mm('(min-width: 992px)').matches; }
+
+    /* Desktop: Vorschau scharf ueber dem Glas (Inans Wahl).
+       < 992px schaltet das Embed-CSS sie wieder hinter das Glas. */
+    stage.classList.add('is-sharp');
+
+    /* Wheel ueber der Leiste scrollt die Leiste, nicht die Seite */
+    bar.setAttribute('data-lenis-prevent', '');
+
+    /* ---------- 55.2  Eintraege bauen ---------- */
+    var INFINITE = PROJECTS.length > VISIBLE;
+    var entries = [];
+    PROJECTS.forEach(function (p, i) {
+      entries.push(p);
+      if (INFINITE && (i + 1) % CTA_EVERY === 0) entries.push(CTA);
+    });
+    if (!INFINITE) entries.push(CTA);              // endlich: CTA am Ende
+
+    var LOOPS = INFINITE ? 3 : 1;                  // Endlos: 3 Kopien, die mittlere ist "echt"
+    var items = [];
+    for (var k = 0; k < LOOPS; k++) items = items.concat(entries);
+    var firstIdx = INFINITE ? entries.length : 0;  // erster aktiver Eintrag
+
+    /* Vorschauen: eine pro Projekt, src erst beim Vorladen (55.6) */
+    bgwrap.innerHTML = PROJECTS.map(function (p, i) {
+      return '<div class="ref-bg" data-bg="' + i + '"><picture>' +
+        '<source media="(max-width: 991px)" data-srcset="' + BASE + 'hero/' + p.slug + '-m.webp">' +
+        '<img data-src="' + BASE + 'hero/' + p.slug + '-d.webp" alt="" decoding="async">' +
+        '</picture></div>';
+    }).join('') + '<div class="ref-scrim"></div>';
+    var bgs = qsa('.ref-bg', bgwrap);
+
+    /* Thumbs */
+    bar.innerHTML = items.map(function (e, i) {
+      if (e.type === 'cta') {
+        return '<button type="button" class="ref-thumb is-cta" role="option" data-i="' + i +
+          '" aria-label="Ihr Betrieb als N\u00e4chstes">+</button>';
+      }
+      return '<button type="button" class="ref-thumb" role="option" data-i="' + i +
+        '" aria-label="' + e.name + '"><img data-src="' + BASE + 'hero/' + e.slug +
+        '-t.webp" alt="" decoding="async"></button>';
+    }).join('');
+    var thumbs = qsa('.ref-thumb', bar);
+
+    /* ---------- 55.3  Aktiver Eintrag ---------- */
+    var active = -1, curBg = -1, swapT = null;
+
+    function lastProjectBefore(i) {
+      for (var j = i; j >= 0; j--) {
+        if (items[j].type !== 'cta') return PROJECTS.indexOf(items[j]);
+      }
+      return PROJECTS.length - 1;
+    }
+
+    function infoHTML(e) {
+      if (e.type === 'cta') {
+        return '<span class="ref-chip">N\u00e4chstes Projekt</span>' +
+          '<h3 class="ref-info-title">Ihr Betrieb als N\u00e4chstes?</h3>' +
+          '<p class="ref-info-txt">Hier steht bald das erste echte Kundenprojekt. Vielleicht Ihres.</p>' +
+          '<a class="ref-btn" href="#contact">Projekt anfragen</a>';
+      }
+      return '<span class="ref-chip">' + (e.type === 'demo' ? 'Demo \u00b7 fiktiver Betrieb' : 'Kundenprojekt') + '</span>' +
+        '<h3 class="ref-info-title">' + e.name + '</h3>' +
+        '<p class="ref-info-txt">' + e.branch + '<br>' + e.feats + '</p>' +
+        '<a class="ref-btn" href="' + e.url + '" target="_blank" rel="noopener">' +
+        (e.type === 'demo' ? 'Demo ansehen' : 'Projekt ansehen') + ' <span aria-hidden="true">\u2197</span></a>';
+    }
+
+    function setActive(i) {
+      if (i === active) return;
+      active = i;
+      var e = items[i];
+
+      thumbs.forEach(function (t, n) {
+        t.classList.toggle('is-active', n === i);
+        t.setAttribute('aria-selected', n === i ? 'true' : 'false');
+      });
+
+      // Zaehler + Linie zaehlen nur Projekte; die CTA behaelt die letzte Position
+      var pi = e.type === 'cta' ? lastProjectBefore(i) : PROJECTS.indexOf(e);
+      if (count) count.textContent = pad(pi + 1, 2) + ' / ' + pad(PROJECTS.length, 2);
+      if (fill) {
+        fill.style.setProperty('--seg', (100 / PROJECTS.length) + '%');
+        fill.style.setProperty('--pos', pi);
+      }
+
+      // Vorschau: neue blendet oben ein, alte bleibt deckend darunter (kein Loch)
+      if (pi !== curBg) {
+        bgs.forEach(function (b, n) {
+          b.classList.remove('is-prev');
+          if (n === curBg) b.classList.add('is-prev');
+          b.classList.toggle('is-on', n === pi);
+        });
+        curBg = pi;
+      }
+
+      // Text: kurz ausblenden, ersetzen, einblenden
+      info.classList.add('is-swap');
+      clearTimeout(swapT);
+      swapT = setTimeout(function () {
+        info.innerHTML = infoHTML(e);
+        info.classList.remove('is-swap');
+      }, 180);
+    }
+
+    /* ---------- 55.4  Leiste: Thumb in der Mitte = aktiv ---------- */
+    function centerIndex() {
+      var br = bar.getBoundingClientRect(), desk = isDesk();
+      var mid = desk ? br.top + br.height / 2 : br.left + br.width / 2;
+      var best = 0, bd = Infinity;
+      thumbs.forEach(function (t, i) {
+        var r = t.getBoundingClientRect();
+        var d = Math.abs((desk ? r.top + r.height / 2 : r.left + r.width / 2) - mid);
+        if (d < bd) { bd = d; best = i; }
+      });
+      return best;
+    }
+
+    function scrollToThumb(i, smooth) {
+      var t = thumbs[i], desk = isDesk();
+      var off = desk
+        ? t.offsetTop - (bar.clientHeight - t.offsetHeight) / 2
+        : t.offsetLeft - (bar.clientWidth - t.offsetWidth) / 2;
+      var opt = { behavior: smooth === false ? 'auto' : 'smooth' };
+      opt[desk ? 'top' : 'left'] = off;
+      bar.scrollTo(opt);
+    }
+
+    bar.addEventListener('scroll', function () { setActive(centerIndex()); }, { passive: true });
+
+    // Endlos: nach dem Auslaufen unsichtbar in die mittlere Kopie springen
+    function recenter() {
+      if (!INFINITE) return;
+      var n = entries.length, i = centerIndex();
+      if (i < n || i >= 2 * n) {
+        var j = n + (i % n);
+        scrollToThumb(j, false);
+        active = -1;
+        setActive(j);
+      }
+    }
+    if ('onscrollend' in window) bar.addEventListener('scrollend', recenter);
+    else {
+      var endT;
+      bar.addEventListener('scroll', function () {
+        clearTimeout(endT); endT = setTimeout(recenter, 140);
+      }, { passive: true });
+    }
+
+    // Klick + Pfeiltasten
+    bar.addEventListener('click', function (e) {
+      var t = e.target.closest('.ref-thumb');
+      if (t) scrollToThumb(+t.getAttribute('data-i'));
+    });
+    bar.addEventListener('keydown', function (e) {
+      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      scrollToThumb(Math.min(thumbs.length - 1, Math.max(0, centerIndex() + step)));
+    });
+
+    /* ---------- 55.5  Bildsequenz ----------
+       Satz EINMALIG waehlen (wie Block 30): ein Wechsel beim Drehen
+       wuerde alle Frames neu laden. Mobil = nativer 9:16-Ausschnitt. */
+    var SET = BASE + (mm('(max-width: 767px) and (orientation: portrait)').matches ? 'frames/m/' : 'frames/d/');
+    var canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    cwrap.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    var imgs = [], lastFrame = 0;
+
+    function draw(i, force) {
+      if (!force && i === lastFrame) return;
+      // Noch nicht geladen -> naechstbeste fruehere Frame statt Loch
+      var im = imgs[i];
+      for (var j = i; j >= 0 && !(im && im.complete && im.naturalWidth); j--) im = imgs[j];
+      if (!im || !im.naturalWidth) return;
+      lastFrame = i;
+      var cw = canvas.width, ch = canvas.height;
+      var s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight);
+      var w = im.naturalWidth * s, h = im.naturalHeight * s;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(im, (cw - w) / 2, (ch - h) / FACE_Y, w, h);
+    }
+
+    function sizeCanvas() {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(sticky.clientWidth * dpr);
+      canvas.height = Math.round(sticky.clientHeight * dpr);
+      draw(lastFrame, true);
+    }
+
+    /* ---------- 55.6  Vorladen (einmalig, kurz vor der Section) ---------- */
+    var loaded = false;
+    function preload() {
+      if (loaded) return;
+      loaded = true;
+      for (var i = 0; i < FRAMES; i++) {
+        var im = new Image();
+        im.decoding = 'async';
+        if (i === 0) im.onload = function () { draw(0, true); };
+        im.src = SET + pad(i, 3) + '.webp';
+        imgs.push(im);
+      }
+      // Vorschauen + Thumbs: data-* -> echte Quelle
+      qsa('[data-srcset]', bgwrap).forEach(function (s) { s.srcset = s.getAttribute('data-srcset'); });
+      qsa('img[data-src]', ref).forEach(function (im) { im.src = im.getAttribute('data-src'); });
+    }
+
+    /* ---------- 55.7  Scroll-Zustand ---------- */
+    var smooth = 0;
+
+    function render(p) {
+      var r = ref.getBoundingClientRect(), vh = sticky.clientHeight;
+
+      // Parallax nur beim Ein-/Ausstieg (vor bzw. nach der Sticky-Phase)
+      var par = r.top > 0 ? -r.top * PARALLAX : (r.bottom < vh ? (vh - r.bottom) * PARALLAX : 0);
+      stage.style.setProperty('--ref-par', par.toFixed(1) + 'px');
+
+      draw(Math.round(seg(p, 0, CLIP_END) * (FRAMES - 1)));
+
+      // Glas: Blur + Toenung wachsen linear
+      var b = seg(p, BLUR_A, BLUR_B);
+      var bf = 'blur(' + (b * BLUR_PX).toFixed(1) + 'px) saturate(' + (1 + b * 0.8).toFixed(3) +
+               ') brightness(' + (1 - b * 0.15).toFixed(3) + ')';
+      glass.style.webkitBackdropFilter = bf;
+      glass.style.backdropFilter = bf;
+      glass.style.backgroundColor = 'rgba(22,22,24,' + (b * TINT).toFixed(3) + ')';
+      glass.style.visibility = b > 0 ? 'visible' : 'hidden';
+
+      // Erste Vorschau erst, wenn die UI steht
+      var v = ease(seg(p, 0.78, 0.88));
+      bgwrap.style.opacity = v;
+      bgwrap.style.transform = 'scale(' + (1.03 - v * 0.03).toFixed(4) + ')';
+      bgwrap.style.visibility = v > 0 ? 'visible' : 'hidden';
+
+      if (intro) {
+        var io = 1 - ease(seg(p, 0.04, 0.2));
+        intro.style.opacity = io;
+        intro.style.transform = 'translateY(' + ((1 - io) * -24).toFixed(1) + 'px)';
+      }
+
+      // Rise: gestaffelt aus dem Glas, aktive Thumb zuerst
+      var r0 = ease(seg(p, 0.62, 0.70));
+      if (head) head.style.setProperty('--rise', r0);
+      thumbs.forEach(function (t, n) {
+        var d = Math.abs(n - firstIdx) * 0.025;
+        t.style.setProperty('--rise', ease(seg(p, 0.64 + d, 0.72 + d)));
+      });
+      if (meter) meter.style.setProperty('--rise', ease(seg(p, 0.68, 0.76)));
+      info.style.setProperty('--rise', ease(seg(p, 0.70, 0.78)));
+      if (ui) ui.classList.toggle('is-live', r0 > 0.95);
+    }
+
+    function tick() {
+      var r = ref.getBoundingClientRect();
+      var target = clamp01(-r.top / (r.height - sticky.clientHeight));
+      smooth += (target - smooth) * LERP;
+      if (Math.abs(target - smooth) < 0.0005) smooth = target;
+      render(smooth);
+    }
+
+    /* ---------- 55.8  Loop nur im Bild ----------
+       gsap.ticker statt eigenem rAF: ein Renderloop fuer alles (Block 01). */
+    var running = false, rafId = null;
+    function rafLoop() { tick(); rafId = requestAnimationFrame(rafLoop); }
+    function startLoop() {
+      if (running) return;
+      running = true;
+      if (GS) gsap.ticker.add(tick); else rafLoop();
+    }
+    function stopLoop() {
+      if (!running) return;
+      running = false;
+      if (GS) gsap.ticker.remove(tick); else cancelAnimationFrame(rafId);
+    }
+
+    // Zwei Beobachter: einer laedt frueh vor, einer schaltet den Loop
+    new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) preload();
+    }, { rootMargin: PRELOAD }).observe(ref);
+
+    if (!REDUCE) {
+      new IntersectionObserver(function (en) {
+        if (en[0].isIntersecting) startLoop();
+        else { tick(); stopLoop(); }     // letzter Stand, dann Ruhe
+      }).observe(ref);
+    }
+
+    /* ---------- 55.9  Start + Resize ---------- */
+    function layout() {
+      sizeCanvas();
+      scrollToThumb(active >= 0 ? active : firstIdx, false);
+      if (active < 0) setActive(firstIdx);
+    }
+
+    onFonts(function () {
+      layout();
+      if (REDUCE) {
+        // Kein Scrub: Endzustand (Sichtbarkeit regelt das Embed-CSS)
+        preload();
+        imgs[FRAMES - 1].onload = function () { draw(FRAMES - 1, true); };
+        bgwrap.style.opacity = 1;
+      }
+    });
+
+    // Nur Breite zaehlt: die URL-Leiste auf iOS aendert staendig die Hoehe
+    var lastW = window.innerWidth, resizeRaf = null;
+    window.addEventListener('resize', function () {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(layout);
+    });
+  })();
+
   /* ===================================================================
      60  PRICING — ELECTRIC BORDER
      Vanilla-Port der React-Bits-Canvas-Logik. Bewusst KEIN SVG-Filter:
