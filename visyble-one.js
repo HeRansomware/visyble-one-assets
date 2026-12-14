@@ -1642,21 +1642,11 @@
        < 992px schaltet das Embed-CSS sie wieder hinter das Glas. */
     stage.classList.add('is-sharp');
 
-    /* ---------- 55.1b  Kopf an PROJECTS anpassen ----------
-       Ueberschrift und Legende richten sich nach dem PROJECTS-Array,
+    /* ---------- 55.1b  Legende an PROJECTS anpassen ----------
+       Legenden-Eintraege ohne passende Projekte werden ausgeblendet,
        damit beim Hinzufuegen eines Projekts nichts im Designer
-       nachgezogen werden muss. Der Designer-Text bleibt Fallback (no-JS). */
+       nachgezogen werden muss. Ueberschrift ist bewusst zahl-neutral. */
     (function () {
-      // Zahlwoerter bis zwoelf, darueber Ziffern
-      var WORDS = ['', 'Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs',
-                   'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf', 'Zwölf'];
-      var n = PROJECTS.length;
-      var title = qs('.ref-head-title', ref);
-      if (title && n > 1) {
-        var w = WORDS[n] || String(n);
-        title.textContent = w + ' Betriebe. ' + w + ' eigene Konzepte.';
-      }
-
       // Legende: nur Typen zeigen, die es in PROJECTS auch gibt
       var hasDemo = false, hasClient = false;
       PROJECTS.forEach(function (p) {
