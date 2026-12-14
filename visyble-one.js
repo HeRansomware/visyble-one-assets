@@ -2292,17 +2292,25 @@
 
   /* ===================================================================
      81  CONTACT — MARBLES PARALLAX
-     Geschwindigkeit wird aus der GEMESSENEN Breite abgeleitet, nicht aus
-     data-marble. Kopplung folgt echter Parallaxe: groesser = naeher =
-     bewegt sich mehr. data-marble steuert nur noch die RICHTUNG
-     (positiv = mit dem Scroll, negativ = dagegen, 0 = steht still).
+     14.12.: Tiefe folgt jetzt der EBENE, nicht dem Vorzeichen von
+     data-marble. Vorher waren beide Tiefen-Hinweise verdreht: die Marbles
+     HINTER dem Glas liefen gegen den Scroll (schneller als die Seite =
+     wirkt nah), die VOR dem Glas mit dem Scroll (hinkt nach = wirkt fern).
+     Jetzt wie echte Parallaxe:
+       .is-behind  hinkt der Seite nach (y waechst mit dem Scroll), langsam
+       .is-top     laeuft der Seite voraus (y sinkt), schnell
+     Innerhalb einer Ebene: groesser = naeher = etwas schneller.
+     data-marble="0" laesst eine Marble weiterhin stillstehen.
+     Groessen/Schatten der vorderen Ebene: Site-Head, Block FIXES 14.12.
      =================================================================== */
   (function () {
     if (!GS || REDUCE) return;
 
     /* ---------- Stellschrauben ---------- */
-    var SPEED_SMALL = 0.45,   // kleinste Marble, traege, wirkt entfernt
-        SPEED_LARGE = 1.00,   // groesste Marble, schnell, wirkt nah
+    var FAR_SLOW = 0.22,      // hinter dem Glas: kleinste Marble
+        FAR_FAST = 0.50,      // hinter dem Glas: groesste Marble
+        NEAR_SLOW = 0.90,     // vor dem Glas: kleinste Marble
+        NEAR_FAST = 1.35,     // vor dem Glas: groesste Marble
         BASE_WIDE = 260,      // Basisdistanz in px, Desktop
         BASE_NARROW = 130;    // unter 768px
 
@@ -2317,10 +2325,17 @@
 
       var BASE = mm('(max-width: 767px)').matches ? BASE_NARROW : BASE_WIDE;
 
-      var sizes = marbles.map(function (el) { return el.offsetWidth || 1; });
-      var min = Math.min.apply(null, sizes);
-      var max = Math.max.apply(null, sizes);
-      var span = max - min;                  // 0 wenn alle gleich gross
+      /* Groessenspanne je Ebene getrennt messen (vorn 25-110px, hinten
+         25-250px — gemeinsam gerechnet wuerden die vorderen alle gleich
+         langsam). */
+      function range(list) {
+        var s = list.map(function (el) { return el.offsetWidth || 1; });
+        return { min: Math.min.apply(null, s), span: Math.max.apply(null, s) - Math.min.apply(null, s) };
+      }
+      var near = marbles.filter(function (el) { return !!el.closest('.is-top'); });
+      var far = marbles.filter(function (el) { return !el.closest('.is-top'); });
+      var rNear = near.length ? range(near) : null;
+      var rFar = far.length ? range(far) : null;
 
       var tl = gsap.timeline({
         scrollTrigger: {
@@ -2334,13 +2349,18 @@
         }
       });
 
-      marbles.forEach(function (el, i) {
+      marbles.forEach(function (el) {
         var raw = parseFloat(el.getAttribute('data-marble'));
-        if (!raw) return;
+        if (!raw) return;                    // 0 = steht still
 
-        var t = span > 0 ? (sizes[i] - min) / span : 0;
-        var speed = SPEED_SMALL + t * (SPEED_LARGE - SPEED_SMALL);
-        var d = (raw < 0 ? -1 : 1) * speed * BASE;
+        var isNear = !!el.closest('.is-top');
+        var r = isNear ? rNear : rFar;
+        var t = r.span > 0 ? ((el.offsetWidth || 1) - r.min) / r.span : 0;
+        var speed = isNear
+          ? NEAR_SLOW + t * (NEAR_FAST - NEAR_SLOW)
+          : FAR_SLOW + t * (FAR_FAST - FAR_SLOW);
+        /* vorn: der Seite voraus (negativ), hinten: hinkt nach (positiv) */
+        var d = (isNear ? -1 : 1) * speed * BASE;
 
         /* Symmetrischer Weg -d -> +d: y=0 liegt exakt in der Mitte der
            Section, also genau auf der im Designer eingestellten Position. */
