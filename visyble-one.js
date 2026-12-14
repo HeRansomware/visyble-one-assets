@@ -1642,6 +1642,34 @@
        < 992px schaltet das Embed-CSS sie wieder hinter das Glas. */
     stage.classList.add('is-sharp');
 
+    /* ---------- 55.1b  Kopf an PROJECTS anpassen ----------
+       Ueberschrift und Legende richten sich nach dem PROJECTS-Array,
+       damit beim Hinzufuegen eines Projekts nichts im Designer
+       nachgezogen werden muss. Der Designer-Text bleibt Fallback (no-JS). */
+    (function () {
+      // Zahlwoerter bis zwoelf, darueber Ziffern
+      var WORDS = ['', 'Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs',
+                   'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf', 'Zwölf'];
+      var n = PROJECTS.length;
+      var title = qs('.ref-head-title', ref);
+      if (title && n > 1) {
+        var w = WORDS[n] || String(n);
+        title.textContent = w + ' Betriebe. ' + w + ' eigene Konzepte.';
+      }
+
+      // Legende: nur Typen zeigen, die es in PROJECTS auch gibt
+      var hasDemo = false, hasClient = false;
+      PROJECTS.forEach(function (p) {
+        if (p.type === 'demo') hasDemo = true;
+        if (p.type === 'client') hasClient = true;
+      });
+      qsa('.ref-legend-item', ref).forEach(function (it) {
+        // Ring-Punkt = Demo, voller Punkt = Kundenprojekt
+        var isDemo = !!it.querySelector('.ref-dot-ring');
+        it.style.display = (isDemo ? hasDemo : hasClient) ? '' : 'none';
+      });
+    })();
+
     /* Wheel ueber der Leiste scrollt die Leiste, nicht die Seite */
     bar.setAttribute('data-lenis-prevent', '');
 
