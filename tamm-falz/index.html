@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">   <!-- fiktiver Betrieb mit Platzhalterdaten: nicht in Google -->
 <meta name="theme-color" content="#EAE2D2">
 <title>Tamm &amp; Falz – Bauklempnerei Ottensen</title>
@@ -476,6 +476,8 @@
     .sticky-cta { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:20; gap:.5rem; padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom)); background:var(--zink-hell); border-top:2px solid var(--ink); }
     .sticky-cta a { flex:1; text-align:center; padding:.9rem .5rem; border-radius:var(--r); font-weight:600; text-decoration:none; border:1.5px solid var(--ink); }
     .sticky-cta a.primary { background:var(--mennige); color:var(--weiss); border-color:var(--mennige); }
+    /* iOS-26-Safari: fixed bottom:0 bleibt nach Toolbar-Einklappen/Tastatur teils zu hoch stehen -> Hintergrund nach unten verlängern, damit kein Seiteninhalt durch die Lücke scheint */
+    .sticky-cta::after { content:""; position:absolute; left:0; right:0; top:100%; height:50vh; background:var(--zink-hell); pointer-events:none; }
     #material.band { margin-top:5rem; padding:4.5rem calc(50vw - 50% + 2.75rem) 4.5rem calc(50vw - 50% + 1.25rem); }
     /* Inhaberbild volle Formularbreite, Text unten im Bild, Schatten hebt es von der Formularfläche ab */
     .form-owner { grid-column:1 / -1; display:block; position:relative; margin:0; aspect-ratio:4/5; border-radius:var(--r-lg); overflow:hidden; background:var(--zink-mittel);
