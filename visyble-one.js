@@ -2276,12 +2276,10 @@
       });
     });
 
-    /* Zuruecksetzen beim Verlassen der Section — ausschliesslich mit
-       Maus. Auf Touch bleibt die Auswahl stehen, wo der Nutzer sie
-       hingelegt hat. */
-    wrapper.addEventListener('mouseleave', function () {
-      if (hasPointer()) openOnly(defaultCard);
-    });
+    /* KEIN Reset mehr beim Verlassen (18.12.): Die zuletzt geoeffnete
+       Card bleibt offen, auf allen Breakpoints und Geraeten. Vorher sprang
+       die Auswahl mit der Maus beim Verlassen der Section auf Card 1
+       zurueck. Card 1 ist nur der Startzustand beim Laden. */
 
     openOnly(defaultCard);
   })();
