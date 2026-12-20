@@ -2619,35 +2619,90 @@
 
       sending = true;
       fillDone();
-      wrapH = wrap.offsetHeight;
-      runLap();
-      lapEnd = Date.now() + LAP_MS;
+      holdHeight();                               // Platz fuer den Beleg schon waehrend der Runde
+      var delay = runLap();
+      lapEnd = Date.now() + delay + LAP_MS;
       send.classList.add('is-go');
     }, true);
+
+    /* Hoehe beim Senden: Der Beleg ist fast immer hoeher als Schritt 4.
+       Frueher wuchs die Buehne erst beim Tausch Formular -> Beleg, dazu
+       schrumpfte sie kurz, wenn die Anmerkung offen war. Jetzt wird die
+       Beleg-Hoehe vorab gemessen und der Wrapper waechst WAEHREND der
+       Leuchtpunkt-Runde nach unten auf max(Formular, Beleg). Der Button
+       bleibt dabei stehen (Inhalt ist oben ausgerichtet), beim Tausch
+       aendert sich nichts mehr. Kleiner wird es nie. */
+    function measureDone() {
+      if (!done) return 0;
+      var s = done.style, keep = s.cssText;
+      s.cssText = keep + ';display:block;visibility:hidden;position:absolute;left:0;top:0;width:' + wrap.clientWidth + 'px';
+      var h = done.offsetHeight;
+      s.cssText = keep;
+      return h;
+    }
+    function holdHeight() {
+      wrapH = wrap.offsetHeight;
+      var target = Math.max(wrapH, measureDone());
+      wrap.style.height = wrapH + 'px';
+      void wrap.offsetHeight;                     // Startwert festschreiben, sonst keine Transition
+      wrap.style.transition = 'height ' + HEIGHT_MS + 'ms cubic-bezier(.22,1,.36,1)';
+      wrap.style.height = target + 'px';
+      wrapH = target;
+    }
+    function releaseHeight() {
+      wrap.style.height = ''; wrap.style.transition = '';
+    }
     var lapEnd = 0, swapping = false;
 
     /* Leuchtpunkt: Pill-Kontur als echter Pfad, Laenge in px gemessen.
        Ein Strich (16 % der Laenge) laeuft mit gleichmaessigem Tempo genau
        eine Runde. Vorher pathLength an <rect>: Safari ignoriert das, dort
        lief der Strich zerstueckelt statt durchgehend. */
+    var WAIT_PAD = 22;                  // Innenabstand je Seite fuer den Wartetext
+    var GROW_MS = REDUCE ? 0 : 260;     // Button waechst auf Wartetext-Breite, erst dann laeuft der Punkt
+
+    // Breite eines Textes in der Button-Schrift (input hat kein scrollWidth fuer Ueberlauf)
+    var meter;
+    function textW(txt) {
+      meter = meter || document.createElement('canvas').getContext('2d');
+      meter.font = getComputedStyle(btn).font;
+      return meter.measureText(txt).width;
+    }
+
+    // Gibt die Verzoegerung zurueck, bis die Runde startet (Breiten-Animation)
     function runLap() {
       var path = qs('.funnel-lap path', send);
-      // Breite einfrieren: Webflow tauscht gleich danach den Text gegen
-      // "Wird gesendet ..." -> der Button wuerde sich in der Breite aendern
-      // und die Kontur liefe durch ihn hindurch statt am Rand entlang.
-      var w = btn.offsetWidth, h = btn.offsetHeight, r = (h - 2) / 2;
-      btn.style.width = w + 'px';
-      if (!path || !path.animate || REDUCE) return;
+      /* Breite einfrieren: Webflow tauscht gleich danach den Text gegen
+         data-wait ("Wird gesendet ...") -> der Button wuerde sich in der
+         Breite aendern und die Kontur liefe durch ihn hindurch.
+         Passt der Wartetext nicht in die alte Breite (vorher 120px Text in
+         124px Button), waechst der Button weich auf Textbreite + Rand. */
+      var w0 = btn.offsetWidth, h = btn.offsetHeight, r = (h - 2) / 2;
+      var wait = btn.getAttribute('data-wait') || '';
+      var w = Math.max(w0, Math.ceil(textW(wait) + WAIT_PAD * 2));
+      var delay = w > w0 ? GROW_MS : 0;
+      btn.style.width = w0 + 'px';
+      if (delay) {
+        void btn.offsetWidth;
+        // vorhandene Transitions (Farbe/Schatten) behalten, width anhaengen
+        var tr = getComputedStyle(btn).transition;
+        btn.style.transition = (tr && tr !== 'all 0s ease 0s' ? tr + ', ' : '') +
+          'width ' + GROW_MS + 'ms cubic-bezier(.22,1,.36,1)';
+        btn.style.width = w + 'px';
+      }
+      if (!path || !path.animate || REDUCE) return delay;
       path.setAttribute('d', 'M' + (1 + r) + ' 1H' + (w - 1 - r) +
         'A' + r + ' ' + r + ' 0 0 1 ' + (w - 1 - r) + ' ' + (h - 1) +
         'H' + (1 + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (1 + r) + ' 1Z');
       var len = path.getTotalLength(), dash = len * 0.16;
       path.style.strokeDasharray = dash + ' ' + len;
+      // Pfad gilt fuer die ZIEL-Breite; die Runde startet erst, wenn der Button dort ist
       path.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -len }],
-        { duration: LAP_MS, easing: 'linear', fill: 'forwards' });
+        { duration: LAP_MS, delay: delay, easing: 'linear', fill: 'both' });
       // weich ein- und ausblenden statt hart auftauchen
       path.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }],
-        { duration: LAP_MS, fill: 'forwards' });
+        { duration: LAP_MS, delay: delay, fill: 'both' });
+      return delay;
     }
 
     /* ---------- 82.5  Erfolg: Beleg mit den eigenen Angaben ----------
@@ -2695,16 +2750,11 @@
       done.style.display = 'block';
       swapping = false;
       var box = qs('.funnel-done', done);
-      var h = done.offsetHeight;
-      wrap.style.overflow = 'clip';
-      wrap.style.height = wrapH + 'px';
-      void wrap.offsetHeight;
-      wrap.style.transition = 'height ' + HEIGHT_MS + 'ms cubic-bezier(.22,1,.36,1)';
-      wrap.style.height = h + 'px';
-      setTimeout(function () {
-        wrap.style.height = ''; wrap.style.transition = ''; wrap.style.overflow = '';
-        refreshLater();
-      }, HEIGHT_MS + 50);
+      /* Hoehe steht schon seit dem Absenden (holdHeight). Danach fest auf
+         max(Formular, Beleg) als min-height, damit nichts nachrutscht. */
+      wrap.style.minHeight = wrapH + 'px';
+      releaseHeight();
+      refreshLater();
       // Liegt der Erfolg ausserhalb des Bilds (Seite ist nachgerutscht), weich dorthin
       setTimeout(function () {
         var top = done.getBoundingClientRect().top;
@@ -2763,7 +2813,8 @@
         if (shown(fail)) {
           sending = false;
           send.classList.remove('is-go');
-          btn.style.width = '';
+          btn.style.width = ''; btn.style.transition = '';
+          releaseHeight();
         }
       }).observe(fail, { attributes: true, attributeFilter: ['style'] });
     }
