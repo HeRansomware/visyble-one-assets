@@ -2771,10 +2771,13 @@
       wrap.style.minHeight = wrapH + 'px';
       releaseHeight();
       refreshLater();
-      // Liegt der Erfolg ausserhalb des Bilds (Seite ist nachgerutscht), weich dorthin
+      /* Kein automatisches Scrollen mehr (20.12., Inan: Viewport sprang nach
+         dem Absenden). Der Beleg waechst an der Stelle, an der der Button
+         war -> er ist ohnehin im Bild. Nur als Notfall, wenn der Erfolg
+         komplett ausserhalb des Bilds liegt (z. B. Seite anders verrutscht). */
       setTimeout(function () {
-        var top = done.getBoundingClientRect().top;
-        if (top > 90 && top < window.innerHeight * 0.6) return;
+        var rc = done.getBoundingClientRect(), top = rc.top;
+        if (rc.bottom > 0 && rc.top < window.innerHeight) return;   // sichtbar -> nichts tun
         if (window.lenis) window.lenis.scrollTo(done, { offset: -120, duration: 0.9 });
         else window.scrollTo({ top: window.pageYOffset + top - 120, behavior: REDUCE ? 'auto' : 'smooth' });
       }, HEIGHT_MS + 80);
