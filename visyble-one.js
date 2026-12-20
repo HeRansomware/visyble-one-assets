@@ -2402,6 +2402,8 @@
      Paket in der Mail.
      Ohne JS: kein .is-funnel -> alles steht untereinander, Formular
      funktioniert wie bisher.
+     Erfolg (20.12.): Leuchtpunkt laeuft einmal um den Button, danach
+     druckt sich ein Beleg aus einem Schlitz (GSAP), Stempel "Eingegangen".
      Weiterschalten per KLICK, nicht per change: ein bereits gewaehlter
      Chip feuert nach "Zurueck" kein change mehr -> man kam nicht weiter.
      =================================================================== */
@@ -2422,6 +2424,8 @@
     var NEXT_MS = REDUCE ? 0 : 380;    // Pause nach Auswahl (Sweep sichtbar)
     var HEIGHT_MS = REDUCE ? 0 : 600;  // Hoehenanimation der Buehne
     var ANSWER_H = 24;                 // "Antwort bis" = jetzt + X Stunden
+    var LAP_MS = REDUCE ? 0 : 1500;    // Leuchtpunkt-Runde; Erfolg kommt fruehestens danach
+    var FEEDS = 9;                     // Vorschuebe beim Beleg-Druck
 
     var wrap = form.parentNode;                       // .w-form
     var done = qs('.w-form-done', wrap);
@@ -2465,8 +2469,9 @@
     send.className = 'funnel-send';
     btn.parentNode.insertBefore(send, btn);
     send.appendChild(btn);
+    // Leuchtpunkt, der beim Senden einmal um den Button laeuft
     send.insertAdjacentHTML('beforeend',
-      '<svg class="funnel-ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26"/></svg>');
+      '<svg class="funnel-lap" aria-hidden="true"><rect x="1" y="1" pathLength="100"/></svg>');
     s4.appendChild(send);
     stage.appendChild(s4);
 
@@ -2615,32 +2620,48 @@
       sending = true;
       fillDone();
       wrapH = wrap.offsetHeight;
-      // Breite fixieren, dann auf Kreis schrumpfen (auto laesst sich nicht animieren)
-      btn.style.width = btn.offsetWidth + 'px';
-      void btn.offsetWidth;
-      btn.style.width = btn.offsetHeight + 'px';
-      send.classList.add('is-busy');
+      // Leuchtpunkt-Rahmen auf die echte Buttongroesse setzen, dann Runde starten
+      var rect = qs('.funnel-lap rect', send);
+      if (rect) {
+        rect.setAttribute('width', btn.offsetWidth - 2);
+        rect.setAttribute('height', btn.offsetHeight - 2);
+        rect.setAttribute('rx', (btn.offsetHeight - 2) / 2);
+      }
+      lapEnd = Date.now() + LAP_MS;
+      send.classList.add('is-go');
     }, true);
+    var lapEnd = 0, swapping = false;
 
-    /* ---------- 82.5  Erfolg: Ticket mit den eigenen Angaben ----------
-       Platzhalter — Inan sucht dafuer noch eine eigene Animation. */
+    /* ---------- 82.5  Erfolg: Beleg mit den eigenen Angaben ----------
+       Webflow tauscht bei Erfolg sofort Formular gegen .w-form-done. Ist der
+       Leuchtpunkt noch nicht rum, wird der Tausch kurz zurueckgenommen und
+       nach der Runde selbst gemacht -> kein abgehackter Uebergang. */
     function val(n) {
       var r = qs('input[name="' + n + '"]:checked', form);
       return r ? r.value : '\u2013';
     }
+    function setF(box, k, txt) {
+      var el = qs('[data-f="' + k + '"]', box);
+      if (el) el.textContent = txt;
+    }
     function fillDone() {
       if (!done) return;
       var box = part('[data-done]');
-      var first = nameIn ? nameIn.value.trim().split(/\s+/)[0] : '';
+      var name = nameIn ? nameIn.value.trim() : '';
+      var first = name.split(/\s+/)[0];
+      var now = new Date(), due = new Date(now.getTime() + ANSWER_H * 36e5);
+      var day = function (x) { return x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
+      var time = function (x) { return x.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
       var title = qs('[data-f="title"]', box);
       if (first) title.textContent = title.textContent.replace(/\.$/, ', ' + first + '.');
-      ['Branche', 'Vorhaben', 'Paket'].forEach(function (n) {
-        qs('[data-f="' + n + '"]', box).textContent = val(n);
-      });
-      var due = new Date(Date.now() + ANSWER_H * 36e5);
-      qs('[data-f="due"]', box).textContent =
-        due.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) +
-        ' \u00b7 ' + due.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+      setF(box, 'no', String(now.getTime()).slice(-6));
+      setF(box, 'now', day(now) + ' \u00b7 ' + time(now));
+      setF(box, 'stamp', day(now).slice(0, 6));
+      setF(box, 'dueDay', due.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' }));
+      setF(box, 'dueTime', time(due) + ' Uhr');
+      setF(box, 'name', name);
+      setF(box, 'first', first);
+      ['Branche', 'Vorhaben', 'Paket'].forEach(function (n) { setF(box, n, val(n)); });
       // Webflows Erfolgstext ersetzen (bleibt im Designer als Fallback ohne JS)
       done.innerHTML = '';
       done.appendChild(box);
@@ -2649,33 +2670,72 @@
 
     function shown(el) { return el && el.style.display && el.style.display !== 'none'; }
 
+    // Formular -> Erfolg: Hoehe weich, dann Schlitz auf und Beleg drucken
+    function showSuccess() {
+      swapping = true;
+      form.style.display = 'none';
+      done.style.display = 'block';
+      swapping = false;
+      var box = qs('.funnel-done', done);
+      var h = done.offsetHeight;
+      wrap.style.overflow = 'clip';
+      wrap.style.height = wrapH + 'px';
+      void wrap.offsetHeight;
+      wrap.style.transition = 'height ' + HEIGHT_MS + 'ms cubic-bezier(.22,1,.36,1)';
+      wrap.style.height = h + 'px';
+      setTimeout(function () {
+        wrap.style.height = ''; wrap.style.transition = ''; wrap.style.overflow = '';
+        refreshLater();
+      }, HEIGHT_MS + 50);
+      // Liegt der Erfolg ausserhalb des Bilds (Seite ist nachgerutscht), weich dorthin
+      setTimeout(function () {
+        var top = done.getBoundingClientRect().top;
+        if (top > 90 && top < window.innerHeight * 0.6) return;
+        if (window.lenis) window.lenis.scrollTo(done, { offset: -120, duration: 0.9 });
+        else window.scrollTo({ top: window.pageYOffset + top - 120, behavior: REDUCE ? 'auto' : 'smooth' });
+      }, HEIGHT_MS + 80);
+      if (box) printReceipt(box);
+    }
+
+    // Druck: ruckweiser Vorschub wie ein Bondrucker, Nachwippen, Stempel
+    function printReceipt(box) {
+      var rc = qs('.funnel-receipt', box);
+      var stamp = qs('.rc-stamp', box);
+      box.classList.add('is-slot');
+      if (!GS || REDUCE || !rc) {
+        if (rc) rc.style.transform = 'none';
+        if (stamp) { stamp.style.opacity = '.9'; stamp.style.transform = 'rotate(-8deg)'; }
+        box.classList.add('is-play');
+        return;
+      }
+      gsap.set(rc, { y: 0, yPercent: -101 });          // CSS-Startlage in GSAP uebernehmen
+      var tl = gsap.timeline({ delay: 0.45, onComplete: function () { box.classList.add('is-play'); } });
+      for (var i = 1; i <= FEEDS; i++) {
+        tl.to(rc, { yPercent: -101 + 101 * i / FEEDS, duration: 0.11, ease: 'power2.out' });
+        if (i < FEEDS) tl.to({}, { duration: 0.07 });                  // Pause zwischen den Vorschueben
+      }
+      tl.to(rc, { rotation: -0.8, transformOrigin: '50% 0%', duration: 0.18, ease: 'power2.out' })
+        .to(rc, { rotation: 0, duration: 0.9, ease: 'elastic.out(1, .35)' });
+      if (stamp) {
+        tl.to(stamp, { opacity: 0.9, scale: 1, rotation: -8, duration: 0.16, ease: 'power4.in' }, '-=0.6')
+          .to(rc, { y: 3, duration: 0.06, yoyo: true, repeat: 1, ease: 'power1.out' }, '>');
+      }
+    }
+
     if (done && window.MutationObserver) {
       new MutationObserver(function () {
-        if (shown(done) && sending) {
-          sending = false;
-          // Uebergang Formular -> Erfolg in der Hoehe weich statt Sprung
-          var h = done.offsetHeight;
-          wrap.style.overflow = 'clip';
-          wrap.style.height = wrapH + 'px';
-          void wrap.offsetHeight;
-          wrap.style.transition = 'height ' + HEIGHT_MS + 'ms cubic-bezier(.22,1,.36,1)';
-          wrap.style.height = h + 'px';
-          setTimeout(function () {
-            wrap.style.height = ''; wrap.style.transition = ''; wrap.style.overflow = '';
-            refreshLater();
-          }, HEIGHT_MS + 50);
-          requestAnimationFrame(function () {
-            var box = qs('.funnel-done', done);
-            if (box) box.classList.add('is-play');
-          });
-          // Formular wird kuerzer -> Seite rutscht nach; liegt der Erfolg
-          // oben ausserhalb des Bilds, weich dorthin (Lenis, sonst nativ)
-          setTimeout(function () {
-            var top = done.getBoundingClientRect().top;
-            if (top > 90 && top < window.innerHeight * 0.6) return;
-            if (window.lenis) window.lenis.scrollTo(done, { offset: -120, duration: 0.9 });
-            else window.scrollTo({ top: window.pageYOffset + top - 120, behavior: REDUCE ? 'auto' : 'smooth' });
-          }, HEIGHT_MS + 80);
+        if (swapping || !sending || !shown(done)) return;
+        sending = false;
+        var wait = lapEnd - Date.now();
+        if (wait > 0) {
+          // Webflows Tausch zuruecknehmen, bis der Leuchtpunkt rum ist
+          swapping = true;
+          done.style.display = 'none';
+          form.style.display = '';
+          swapping = false;
+          setTimeout(showSuccess, wait);
+        } else {
+          showSuccess();
         }
       }).observe(done, { attributes: true, attributeFilter: ['style'] });
     }
@@ -2684,8 +2744,7 @@
       new MutationObserver(function () {
         if (shown(fail)) {
           sending = false;
-          send.classList.remove('is-busy');
-          btn.style.width = '';
+          send.classList.remove('is-go');
         }
       }).observe(fail, { attributes: true, attributeFilter: ['style'] });
     }
