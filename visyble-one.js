@@ -2354,19 +2354,19 @@
       var rNear = near.length ? range(near) : null;
       var rFar = far.length ? range(far) : null;
 
-      var tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: scope,
-          start: 'top bottom',               // Section betritt den Viewport
-          end: 'bottom top',
-          /* scrub > 0 = Traegheit. Die Marbles laufen dem Scroll hinterher
-             und pendeln sich nach dem Stoppen aus. */
-          scrub: 1.2,
-          invalidateOnRefresh: true
-        }
-      });
+      /* 20.12.: jede Marble mit EIGENEM ScrollTrigger statt einer gemeinsamen
+         Timeline. Vorher scrub 1.2 fuer alle -> mobil (alle vorderen fast
+         gleich gross) liefen sie im gleichen Tempo los und stoppten
+         gleichzeitig. Jetzt eigene Traegheit je Marble:
+           hinten traeger als vorn (weiter weg = traeger),
+           innerhalb der Ebene: kleiner = traeger.
+         Dazu vorn ein leichter seitlicher Drift, abwechselnd links/rechts. */
+      var SCRUB_NEAR = 0.6,    // vorn, groesste Marble
+          SCRUB_FAR = 1.3,     // hinten, groesste Marble
+          SCRUB_SPREAD = 1.0,  // Zuschlag fuer die kleinste Marble der Ebene
+          DRIFT_X = 10;        // px seitlich (nur vorn), 0 = aus
 
-      marbles.forEach(function (el) {
+      marbles.forEach(function (el, i) {
         var raw = parseFloat(el.getAttribute('data-marble'));
         if (!raw) return;                    // 0 = steht still
 
@@ -2381,7 +2381,18 @@
 
         /* Symmetrischer Weg -d -> +d: y=0 liegt exakt in der Mitte der
            Section, also genau auf der im Designer eingestellten Position. */
-        tl.fromTo(el, { y: -d }, { y: d, ease: 'none', force3D: true }, 0);
+        var lag = (isNear ? SCRUB_NEAR : SCRUB_FAR) + (1 - t) * SCRUB_SPREAD;
+        var dx = isNear ? (i % 2 ? 1 : -1) * DRIFT_X * (0.6 + t * 0.4) : 0;
+        gsap.fromTo(el, { y: -d, x: -dx }, {
+          y: d, x: dx, ease: 'none', force3D: true,
+          scrollTrigger: {
+            trigger: scope,
+            start: 'top bottom',             // Section betritt den Viewport
+            end: 'bottom top',
+            scrub: lag,                      // Traegheit je Marble
+            invalidateOnRefresh: true
+          }
+        });
       });
     }
 
@@ -2426,6 +2437,7 @@
     var ANSWER_H = 24;                 // "Antwort bis" = jetzt + X Stunden
     var LAP_MS = REDUCE ? 0 : 1500;    // Leuchtpunkt-Runde; Erfolg kommt fruehestens danach
     var FEEDS = 9;                     // Vorschuebe beim Beleg-Druck
+    var LAP_EASE = 'cubic-bezier(.4,0,.2,1)';  // Tempo der Leuchtpunkt-Runde ('linear' = gleichmaessig)
 
     var wrap = form.parentNode;                       // .w-form
     var done = qs('.w-form-done', wrap);
@@ -2697,8 +2709,12 @@
       var len = path.getTotalLength(), dash = len * 0.16;
       path.style.strokeDasharray = dash + ' ' + len;
       // Pfad gilt fuer die ZIEL-Breite; die Runde startet erst, wenn der Button dort ist
+      /* Tempo nicht gleichfoermig (20.12.): Material-Standardkurve, zieht
+         zuegig an und laeuft langsam aus (asymmetrisch wirkt natuerlicher
+         als symmetrisches ease-in-out). Das langsame Ende faellt mit dem
+         Ausblenden zusammen -> Punkt "kommt zur Ruhe" statt abzubrechen. */
       path.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -len }],
-        { duration: LAP_MS, delay: delay, easing: 'linear', fill: 'both' });
+        { duration: LAP_MS, delay: delay, easing: LAP_EASE, fill: 'both' });
       // weich ein- und ausblenden statt hart auftauchen
       path.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }],
         { duration: LAP_MS, delay: delay, fill: 'both' });
