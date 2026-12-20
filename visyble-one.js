@@ -2668,6 +2668,14 @@
             var box = qs('.funnel-done', done);
             if (box) box.classList.add('is-play');
           });
+          // Formular wird kuerzer -> Seite rutscht nach; liegt der Erfolg
+          // oben ausserhalb des Bilds, weich dorthin (Lenis, sonst nativ)
+          setTimeout(function () {
+            var top = done.getBoundingClientRect().top;
+            if (top > 90 && top < window.innerHeight * 0.6) return;
+            if (window.lenis) window.lenis.scrollTo(done, { offset: -120, duration: 0.9 });
+            else window.scrollTo({ top: window.pageYOffset + top - 120, behavior: REDUCE ? 'auto' : 'smooth' });
+          }, HEIGHT_MS + 80);
         }
       }).observe(done, { attributes: true, attributeFilter: ['style'] });
     }
