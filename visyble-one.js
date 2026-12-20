@@ -2809,6 +2809,17 @@
       }
     }
 
+    /* Webflow fokussiert bei Erfolg .w-form-done (tabindex -1) ohne
+       preventScroll -> der Browser scrollt die Erfolgsmeldung ins Bild,
+       der Viewport springt (+~210px mobil). Fokus bleibt (Screenreader),
+       nur das Scrollen faellt weg. jQuery .focus() ruft die Instanz-Methode. */
+    if (done) {
+      done.focus = function () {
+        try { HTMLElement.prototype.focus.call(done, { preventScroll: true }); }
+        catch (e) { HTMLElement.prototype.focus.call(done); }
+      };
+    }
+
     if (done && window.MutationObserver) {
       new MutationObserver(function () {
         if (swapping || !sending || !shown(done)) return;
