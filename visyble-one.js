@@ -2632,8 +2632,12 @@
        lief der Strich zerstueckelt statt durchgehend. */
     function runLap() {
       var path = qs('.funnel-lap path', send);
-      if (!path || !path.animate || REDUCE) return;
+      // Breite einfrieren: Webflow tauscht gleich danach den Text gegen
+      // "Wird gesendet ..." -> der Button wuerde sich in der Breite aendern
+      // und die Kontur liefe durch ihn hindurch statt am Rand entlang.
       var w = btn.offsetWidth, h = btn.offsetHeight, r = (h - 2) / 2;
+      btn.style.width = w + 'px';
+      if (!path || !path.animate || REDUCE) return;
       path.setAttribute('d', 'M' + (1 + r) + ' 1H' + (w - 1 - r) +
         'A' + r + ' ' + r + ' 0 0 1 ' + (w - 1 - r) + ' ' + (h - 1) +
         'H' + (1 + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (1 + r) + ' 1Z');
@@ -2759,6 +2763,7 @@
         if (shown(fail)) {
           sending = false;
           send.classList.remove('is-go');
+          btn.style.width = '';
         }
       }).observe(fail, { attributes: true, attributeFilter: ['style'] });
     }
