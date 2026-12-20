@@ -20,6 +20,7 @@
      70  FAQ       Hover-Logik
      80  CONTACT   Fill-State
      81  CONTACT   Marbles Parallax
+     82  CONTACT   Funnel (eine Frage pro Schritt)
 
    Zwei Bloecke sind an ihre Position gebunden:
      01 muss frueh laufen   — konfiguriert ScrollTrigger, bevor Trigger entstehen
@@ -2386,6 +2387,296 @@
 
     if (document.readyState === 'complete') init();
     else window.addEventListener('load', init);
+  })();
+
+
+  /* ===================================================================
+     82  CONTACT — FUNNEL (20.12.)
+     Aus dem Kontaktformular wird eine Frage pro "Seite":
+     Branche -> Vorhaben -> Paket -> Name/E-Mail (+ optionale Anmerkung).
+     Markup + CSS fuer Schritt 1-3, Kopfzeile und Erfolg liegen im
+     HtmlEmbed als erstes Kind von #email-form (Klassen funnel-*).
+     Schritt 4 baut dieser Block zur Laufzeit aus den bestehenden
+     Webflow-Feldern zusammen — Webflow sendet also weiter ein einziges
+     Formular "Kontaktanfrage", die Radios landen als Branche/Vorhaben/
+     Paket in der Mail.
+     Ohne JS: kein .is-funnel -> alles steht untereinander, Formular
+     funktioniert wie bisher.
+     Weiterschalten per KLICK, nicht per change: ein bereits gewaehlter
+     Chip feuert nach "Zurueck" kein change mehr -> man kam nicht weiter.
+     =================================================================== */
+  (function () {
+    var form = qs('#contact #email-form');
+    if (!form) return;
+    var stage = qs('.funnel-stage', form);
+    var tpl = document.getElementById('funnel-tpl');
+    var head4 = qs('.funnel-head4', form);
+    var info = qs('.p-info-wrapper', form);
+    var msg = qs('.meassage-wrapper', form);
+    var consent = qs('.form-consent-row', form);
+    var btn = qs('input[type="submit"]', form);
+    if (!stage || !tpl || !tpl.content || !head4 || !info || !msg || !consent || !btn) return;
+
+    /* ---------- Stellschrauben ---------- */
+    var OUT_MS = REDUCE ? 0 : 300;     // alter Schritt blendet aus
+    var NEXT_MS = REDUCE ? 0 : 380;    // Pause nach Auswahl (Sweep sichtbar)
+    var HEIGHT_MS = REDUCE ? 0 : 600;  // Hoehenanimation der Buehne
+    var ANSWER_H = 24;                 // "Antwort bis" = jetzt + X Stunden
+
+    var wrap = form.parentNode;                       // .w-form
+    var done = qs('.w-form-done', wrap);
+    var fail = qs('.w-form-fail', wrap);
+    var back = qs('.funnel-back', form);
+    var count = qs('.funnel-count', form);
+    var bar = qs('.funnel-bar i', form);
+    var T = tpl.content;
+    function part(sel) { return qs(sel, T).cloneNode(true); }
+
+    /* ---------- 82.1  Schritt 4 aus den Webflow-Feldern bauen ---------- */
+    var s4 = document.createElement('div');
+    s4.className = 'funnel-step is-last';
+    s4.setAttribute('role', 'group');
+    s4.setAttribute('aria-labelledby', 'funnel-q4');
+    // Frage + Hinweis einzeln einhaengen, damit sie gestaffelt einblenden
+    while (head4.firstElementChild) s4.appendChild(head4.firstElementChild);
+    head4.parentNode.removeChild(head4);
+    s4.appendChild(info);
+
+    // "Noch etwas?" klappt die Anmerkung auf; Textarea ist nicht mehr Pflicht
+    var add = part('.funnel-add');
+    var note = document.createElement('div');
+    note.className = 'funnel-note';
+    note.setAttribute('aria-hidden', 'true');
+    var noteIn = document.createElement('div');
+    note.appendChild(noteIn);
+    noteIn.appendChild(msg);
+    var ta = qs('textarea', msg);
+    var noteLabel = qs('.contact-label', msg);
+    if (ta) { ta.removeAttribute('required'); ta.tabIndex = -1; }
+    if (noteLabel) noteLabel.textContent = qs('[data-txt="note"]', T).textContent;
+    if (ta && !ta.id) ta.id = 'Nachricht';
+    add.setAttribute('aria-controls', ta ? ta.id : '');
+    s4.appendChild(add);
+    s4.appendChild(note);
+    s4.appendChild(consent);
+
+    // Absenden in eigenen Wrapper mit Ring (ein <input> kann keine Kinder)
+    var send = document.createElement('div');
+    send.className = 'funnel-send';
+    btn.parentNode.insertBefore(send, btn);
+    send.appendChild(btn);
+    send.insertAdjacentHTML('beforeend',
+      '<svg class="funnel-ring" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26"/></svg>');
+    s4.appendChild(send);
+    stage.appendChild(s4);
+
+    // Fehlertexte unter die Pflichtfelder
+    var nameIn = qs('input[name="Name"]', info);
+    var mailIn = qs('input[type="email"]', info);
+    var okIn = qs('input[type="checkbox"]', consent);
+    var rows = {
+      name: nameIn && nameIn.closest('.form-field-row'),
+      mail: mailIn && mailIn.closest('.form-field-row-email'),
+      ok: consent
+    };
+    Object.keys(rows).forEach(function (k) {
+      if (rows[k]) rows[k].appendChild(part('[data-err="' + k + '"]'));
+    });
+
+    var steps = qsa('.funnel-step', stage);
+    var LAST = steps.length - 1;
+    var cur = 0, moving = false, arrowNav = false;
+
+    form.classList.add('is-funnel');
+    form.setAttribute('novalidate', '');      // eigene Fehleranzeige statt Browser-Bubbles
+    steps[0].classList.add('is-cur');
+
+    /* ---------- 82.2  Wechsel zwischen Schritten ---------- */
+    var refreshT;
+    function refreshLater() {
+      if (!GS) return;
+      clearTimeout(refreshT);
+      // Formular wird hoeher/niedriger -> Marbles-Trigger (81) neu vermessen
+      refreshT = setTimeout(function () { ScrollTrigger.refresh(); }, 700);
+    }
+
+    function ui() {
+      back.classList.toggle('is-on', cur > 0);
+      count.textContent = (cur + 1) + ' / ' + (LAST + 1);
+      bar.style.width = ((cur + 1) / (LAST + 1) * 100) + '%';
+    }
+
+    function go(to, dir) {
+      if (moving || to === cur || to < 0 || to > LAST) return;
+      var from = steps[cur], next = steps[to];
+      moving = true;
+      stage.style.height = stage.offsetHeight + 'px';
+      from.classList.remove('is-cur');
+      from.classList.add('is-out');
+      from.classList.toggle('is-rev', dir < 0);
+      next.classList.toggle('is-rev', dir < 0);
+
+      setTimeout(function () {
+        from.classList.remove('is-out', 'is-rev');
+        next.classList.add('is-cur');
+        stage.style.height = next.offsetHeight + 'px';
+        cur = to;
+        moving = false;
+        ui();
+        // Fokus mitnehmen (Tastatur/Screenreader), ohne zu springen
+        var f = qs('input:checked', next) || qs('input, button', next);
+        if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+        // Hoehe danach freigeben, sonst waechst die Buehne beim
+        // Aufklappen der Anmerkung oder bei Fehlertexten nicht mit
+        setTimeout(function () { stage.style.height = ''; next.classList.remove('is-rev'); }, HEIGHT_MS);
+        refreshLater();
+      }, OUT_MS);
+    }
+
+    /* ---------- 82.3  Auswahl = weiter ----------
+       Klick feuert auch beim erneuten Antippen eines schon gewaehlten
+       Chips (Bugfix) und bei Leertaste. Pfeiltasten wechseln in einer
+       Radio-Gruppe nur die Auswahl — die loesen zwar auch click aus,
+       werden aber ueber arrowNav herausgefiltert. */
+    form.addEventListener('keydown', function (e) {
+      arrowNav = /^Arrow/.test(e.key);
+      if (e.key === 'Enter' && e.target.type === 'radio') {
+        e.preventDefault();                       // kein Submit aus Schritt 1-3
+        if (e.target.checked) go(cur + 1, 1);
+      }
+    });
+    form.addEventListener('click', function (e) {
+      var r = e.target;
+      if (r.type !== 'radio' || !r.closest('.funnel-step.is-cur')) return;
+      if (arrowNav) { arrowNav = false; return; }
+      var at = cur;
+      setTimeout(function () { if (cur === at) go(at + 1, 1); }, NEXT_MS);
+    });
+    back.addEventListener('click', function () { go(cur - 1, -1); });
+
+    add.addEventListener('click', function () {
+      var open = add.getAttribute('aria-expanded') !== 'true';
+      add.setAttribute('aria-expanded', open ? 'true' : 'false');
+      note.classList.toggle('is-on', open);
+      note.setAttribute('aria-hidden', open ? 'false' : 'true');
+      if (ta) {
+        ta.tabIndex = open ? 0 : -1;
+        if (open) setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (e) {} }, 350);
+      }
+      refreshLater();
+    });
+
+    // Fehlerzustand weg, sobald korrigiert wird
+    form.addEventListener('input', function (e) {
+      var row = e.target.closest('.is-bad');
+      if (row) row.classList.remove('is-bad');
+    });
+    form.addEventListener('change', function (e) {
+      if (e.target === okIn && okIn.checked) consent.classList.remove('is-bad');
+    });
+
+    /* ---------- 82.4  Absenden ----------
+       Capture auf document: laeuft VOR Webflows eigenem Submit-Handler.
+       Ungueltig -> stoppen, Webflow bekommt den Submit gar nicht.
+       Gueltig -> Erfolg vorbereiten, Webflow sendet wie bisher. */
+    var sending = false, wrapH = 0;
+
+    function bad(row) {
+      if (!row) return;
+      row.classList.remove('is-bad');
+      void row.offsetWidth;                       // Wackeln neu starten
+      row.classList.add('is-bad');
+    }
+
+    document.addEventListener('submit', function (e) {
+      if (e.target !== form) return;
+      if (cur !== LAST || sending) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+
+      var errs = [];
+      if (!nameIn || !nameIn.value.trim()) errs.push('name');
+      if (!mailIn || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mailIn.value.trim())) errs.push('mail');
+      if (okIn && !okIn.checked) errs.push('ok');
+      if (errs.length) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        errs.forEach(function (k) { bad(rows[k]); });
+        var first = { name: nameIn, mail: mailIn, ok: okIn }[errs[0]];
+        if (first) { try { first.focus({ preventScroll: true }); } catch (x) {} }
+        refreshLater();
+        return;
+      }
+
+      sending = true;
+      fillDone();
+      wrapH = wrap.offsetHeight;
+      // Breite fixieren, dann auf Kreis schrumpfen (auto laesst sich nicht animieren)
+      btn.style.width = btn.offsetWidth + 'px';
+      void btn.offsetWidth;
+      btn.style.width = btn.offsetHeight + 'px';
+      send.classList.add('is-busy');
+    }, true);
+
+    /* ---------- 82.5  Erfolg: Ticket mit den eigenen Angaben ----------
+       Platzhalter — Inan sucht dafuer noch eine eigene Animation. */
+    function val(n) {
+      var r = qs('input[name="' + n + '"]:checked', form);
+      return r ? r.value : '\u2013';
+    }
+    function fillDone() {
+      if (!done) return;
+      var box = part('[data-done]');
+      var first = nameIn.value.trim().split(/\s+/)[0];
+      var title = qs('[data-f="title"]', box);
+      title.textContent = title.textContent.replace(/\.$/, ', ' + first + '.');
+      ['Branche', 'Vorhaben', 'Paket'].forEach(function (n) {
+        qs('[data-f="' + n + '"]', box).textContent = val(n);
+      });
+      var due = new Date(Date.now() + ANSWER_H * 36e5);
+      qs('[data-f="due"]', box).textContent =
+        due.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) +
+        ' \u00b7 ' + due.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+      // Webflows Erfolgstext ersetzen (bleibt im Designer als Fallback ohne JS)
+      done.innerHTML = '';
+      done.appendChild(box);
+      done.setAttribute('role', 'status');
+    }
+
+    function shown(el) { return el && el.style.display && el.style.display !== 'none'; }
+
+    if (done && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (shown(done) && sending) {
+          sending = false;
+          // Uebergang Formular -> Erfolg in der Hoehe weich statt Sprung
+          var h = done.offsetHeight;
+          wrap.style.overflow = 'clip';
+          wrap.style.height = wrapH + 'px';
+          void wrap.offsetHeight;
+          wrap.style.transition = 'height ' + HEIGHT_MS + 'ms cubic-bezier(.22,1,.36,1)';
+          wrap.style.height = h + 'px';
+          setTimeout(function () {
+            wrap.style.height = ''; wrap.style.transition = ''; wrap.style.overflow = '';
+            refreshLater();
+          }, HEIGHT_MS + 50);
+          requestAnimationFrame(function () {
+            var box = qs('.funnel-done', done);
+            if (box) box.classList.add('is-play');
+          });
+        }
+      }).observe(done, { attributes: true, attributeFilter: ['style'] });
+    }
+    // Fehler beim Senden: Button zurueck, Webflow zeigt seine Fehlermeldung
+    if (fail && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (shown(fail)) {
+          sending = false;
+          send.classList.remove('is-busy');
+          btn.style.width = '';
+        }
+      }).observe(fail, { attributes: true, attributeFilter: ['style'] });
+    }
+
+    ui();
   })();
 
 
