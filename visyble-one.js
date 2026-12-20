@@ -2471,8 +2471,10 @@
     stage.appendChild(s4);
 
     // Fehlertexte unter die Pflichtfelder
-    var nameIn = qs('input[name="Name"]', info);
-    var mailIn = qs('input[type="email"]', info);
+    // Ueber die Designer-Klassen suchen: Webflow schreibt name="name"
+    // (klein), der Anzeigename steht nur in data-name
+    var nameIn = qs('.contact-input.is-name', info);
+    var mailIn = qs('.contact-input.is-mail', info) || qs('input[type="email"]', info);
     var okIn = qs('input[type="checkbox"]', consent);
     var rows = {
       name: nameIn && nameIn.closest('.form-field-row'),
@@ -2625,9 +2627,9 @@
     function fillDone() {
       if (!done) return;
       var box = part('[data-done]');
-      var first = nameIn.value.trim().split(/\s+/)[0];
+      var first = nameIn ? nameIn.value.trim().split(/\s+/)[0] : '';
       var title = qs('[data-f="title"]', box);
-      title.textContent = title.textContent.replace(/\.$/, ', ' + first + '.');
+      if (first) title.textContent = title.textContent.replace(/\.$/, ', ' + first + '.');
       ['Branche', 'Vorhaben', 'Paket'].forEach(function (n) {
         qs('[data-f="' + n + '"]', box).textContent = val(n);
       });
