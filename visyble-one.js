@@ -2471,7 +2471,7 @@
     send.appendChild(btn);
     // Leuchtpunkt, der beim Senden einmal um den Button laeuft
     send.insertAdjacentHTML('beforeend',
-      '<svg class="funnel-lap" aria-hidden="true"><rect x="1" y="1" pathLength="100"/></svg>');
+      '<svg class="funnel-lap" aria-hidden="true"><path/></svg>');
     s4.appendChild(send);
     stage.appendChild(s4);
 
@@ -2620,17 +2620,31 @@
       sending = true;
       fillDone();
       wrapH = wrap.offsetHeight;
-      // Leuchtpunkt-Rahmen auf die echte Buttongroesse setzen, dann Runde starten
-      var rect = qs('.funnel-lap rect', send);
-      if (rect) {
-        rect.setAttribute('width', btn.offsetWidth - 2);
-        rect.setAttribute('height', btn.offsetHeight - 2);
-        rect.setAttribute('rx', (btn.offsetHeight - 2) / 2);
-      }
+      runLap();
       lapEnd = Date.now() + LAP_MS;
       send.classList.add('is-go');
     }, true);
     var lapEnd = 0, swapping = false;
+
+    /* Leuchtpunkt: Pill-Kontur als echter Pfad, Laenge in px gemessen.
+       Ein Strich (16 % der Laenge) laeuft mit gleichmaessigem Tempo genau
+       eine Runde. Vorher pathLength an <rect>: Safari ignoriert das, dort
+       lief der Strich zerstueckelt statt durchgehend. */
+    function runLap() {
+      var path = qs('.funnel-lap path', send);
+      if (!path || !path.animate || REDUCE) return;
+      var w = btn.offsetWidth, h = btn.offsetHeight, r = (h - 2) / 2;
+      path.setAttribute('d', 'M' + (1 + r) + ' 1H' + (w - 1 - r) +
+        'A' + r + ' ' + r + ' 0 0 1 ' + (w - 1 - r) + ' ' + (h - 1) +
+        'H' + (1 + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (1 + r) + ' 1Z');
+      var len = path.getTotalLength(), dash = len * 0.16;
+      path.style.strokeDasharray = dash + ' ' + len;
+      path.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -len }],
+        { duration: LAP_MS, easing: 'linear', fill: 'forwards' });
+      // weich ein- und ausblenden statt hart auftauchen
+      path.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }],
+        { duration: LAP_MS, fill: 'forwards' });
+    }
 
     /* ---------- 82.5  Erfolg: Beleg mit den eigenen Angaben ----------
        Webflow tauscht bei Erfolg sofort Formular gegen .w-form-done. Ist der
