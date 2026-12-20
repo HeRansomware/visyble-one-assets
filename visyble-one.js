@@ -2482,7 +2482,11 @@
       ok: consent
     };
     Object.keys(rows).forEach(function (k) {
-      if (rows[k]) rows[k].appendChild(part('[data-err="' + k + '"]'));
+      if (!rows[k]) return;
+      var err = part('[data-err="' + k + '"]');
+      // Einwilligung ist eine Flex-Zeile (Checkbox + Text) -> Fehler danach
+      if (k === 'ok') rows[k].parentNode.insertBefore(err, rows[k].nextSibling);
+      else rows[k].appendChild(err);
     });
 
     var steps = qsa('.funnel-step', stage);
