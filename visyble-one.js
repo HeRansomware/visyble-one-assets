@@ -1601,14 +1601,14 @@
        type: 'demo' | 'client'. Die CTA-Karte wird automatisch angehaengt.
        Spaeter ggf. CMS-Collection "Referenzen" (braucht Plan-Upgrade). */
     var PROJECTS = [
-      { type: 'demo', slug: 'tamm-falz', name: 'Tamm & Falz',
-        branch: 'Bauklempnerei \u00b7 Ottensen',
-        feats: 'Wetter-Modul, Notdienst-Umschaltung, Foto-Upload',
-        url: 'https://demo.visybleone.de/tamm-falz/' },
       { type: 'demo', slug: 'kor', name: 'Kor',
         branch: 'Ocakba\u015f\u0131 \u00b7 Eimsb\u00fcttel',
         feats: 'Grill-Karte, Tischreservierung, wischbare Spie\u00dfe',
         url: 'https://demo.visybleone.de/kor/' },
+      { type: 'demo', slug: 'tamm-falz', name: 'Tamm & Falz',
+        branch: 'Bauklempnerei \u00b7 Ottensen',
+        feats: 'Wetter-Modul, Notdienst-Umschaltung, Foto-Upload',
+        url: 'https://demo.visybleone.de/tamm-falz/' },
       { type: 'demo', slug: 'frist', name: 'Frist',
         branch: 'Arbeitsrecht f\u00fcr Arbeitnehmer \u00b7 Barmbek',
         feats: 'Fristenrechner, Kontakt je nach Lage',
