@@ -127,7 +127,7 @@ h2{font-size:clamp(2rem, 4.6vw, 3.75rem)}
 .skewer-wrapper{position:relative}
 .skewer-sticky{
   position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
-  display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,6vh,64px);
+  display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,3.6vh,40px);
   padding:clamp(24px,5vh,56px) 0;
 }
 .skewer-head{padding:0 var(--gutter);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px clamp(24px,4vw,64px);align-items:end}
@@ -147,6 +147,20 @@ h2{font-size:clamp(2rem, 4.6vw, 3.75rem)}
   border:5px solid var(--ash);
 }
 .skewer-item{position:relative;width:clamp(270px, 25vw, 360px);padding-right:44px}
+.skewer-fire{position:absolute;left:0;top:0;width:100%;height:var(--fh);pointer-events:none;list-style:none}   /* WebGL: Fleisch, Gemüse, Stahl */
+.skewer-fire canvas{display:block;height:var(--fh)}
+.skewer-wrapper{--fh:196px}.skewer-wrapper.is-swipe{--fh:150px}
+.has-fire .skewer-track::before{display:none}
+.has-fire .skewer-track::after{top:calc(var(--fh) / 2 - 17px)}
+.has-fire:not(.is-swipe) .skewer-item{width:clamp(320px,31vw,470px)}
+.has-fire .chunk{display:none}
+.has-fire .skewer-meat{height:var(--fh)}
+.has-fire .skewer-item h3{margin-top:14px}
+.skewer-sticky::after{   /* Glutbett strahlt von unten hoch */
+  content:"";position:absolute;inset:auto 0 0;height:46%;pointer-events:none;z-index:-1;
+  background:radial-gradient(70% 100% at 50% 118%, rgba(241,90,48,.42), rgba(150,40,14,.20) 46%, rgba(21,17,15,0) 78%);
+}
+.skewer-sticky{isolation:isolate}
 .skewer-meat{height:56px;display:flex;align-items:center;gap:5px}
 .chunk{
   display:block;flex:none;
@@ -161,16 +175,14 @@ h2{font-size:clamp(2rem, 4.6vw, 3.75rem)}
 .skewer-price{display:block;margin-top:14px;font-family:var(--font-display);font-weight:800;font-size:1.375rem;color:var(--ember)}
 .skewer-foot{padding:0 var(--gutter);color:var(--ash);font-size:1rem;max-width:calc(46rem + var(--gutter) * 2)}
 
-/* ohne Scrub (schmal oder Reduced Motion): normale Liste */
-.skewer-wrapper.is-static .skewer-sticky{position:static;height:auto;overflow:visible;padding:clamp(64px,10vh,110px) 0}
-.skewer-wrapper.is-static .skewer-track{flex-direction:column;width:auto;padding:0 var(--gutter);gap:34px;transform:none !important}
+/* ohne Scrub (schmal oder Reduced Motion): waagerecht wischen */
+.skewer-wrapper.is-static .skewer-sticky{position:relative;height:auto;overflow:visible;padding:clamp(64px,10vh,110px) 0}
+.skewer-wrapper.is-static .skewer-head{grid-template-columns:minmax(0,1fr)}
+.skewer-wrapper.is-static .skewer-track{width:auto;transform:none !important}
 .skewer-wrapper.is-static .skewer-track::before,
 .skewer-wrapper.is-static .skewer-track::after{display:none}
-.skewer-wrapper.is-static .skewer-item{width:auto;padding-right:0}
-.skewer-wrapper.is-static .skewer-item h3{margin-top:14px}
-.skewer-wrapper.is-static .skewer-meat{position:relative;height:44px;transform:scale(0.8);transform-origin:0 50%}
-.skewer-wrapper.is-static .skewer-meat::before{content:"";position:absolute;left:-14px;right:-40px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--ash);z-index:-1}
-.skewer-wrapper.is-static .skewer-head{grid-template-columns:minmax(0,1fr)}
+.skewer-wrapper.is-static .skewer-item{padding-right:0}
+.skewer-wrapper.is-static .skewer-item h3{margin-top:10px}
 /* schmal: Spieße waagerecht wischen, Seite scrollt normal weiter */
 .skewer-wrapper.is-static.is-swipe .skewer-track{
   flex-direction:row;gap:20px;overflow-x:auto;overscroll-behavior-x:contain;
@@ -215,10 +227,20 @@ h2{font-size:clamp(2rem, 4.6vw, 3.75rem)}
 .photo{margin:0;border-radius:6px;overflow:hidden;background:#3a1410}
 .photo img{display:block;width:100%;height:100%;object-fit:cover}
 .photo{aspect-ratio:16 / 10}
-.voices{margin-top:clamp(48px,8vh,96px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px)}
-.voice{border-top:2px solid var(--ink);padding-top:16px}
-.voice blockquote{font-size:1.1875rem;line-height:1.4;font-weight:600;text-wrap:pretty}
-.voice figcaption{margin-top:12px;font-size:0.9375rem;color:#E3CFC4}
+/* Stimmen als Bons vom Tresen: gezackte Kante, jeder hängt etwas anders */
+.voices{margin-top:clamp(56px,9vh,110px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,44px);align-items:start}
+.voice{
+  --z:9px;position:relative;margin:0;padding:26px 24px 34px;background:var(--lavas);color:var(--coal);
+  transform:rotate(var(--dreh,0deg)) translateY(var(--tief,0));transition:transform 500ms var(--ease-out);
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%;
+  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%;
+}
+.voice:nth-child(1){--dreh:-1.6deg}.voice:nth-child(2){--dreh:1.1deg;--tief:26px}.voice:nth-child(3){--dreh:-.6deg;--tief:-8px}
+@media (hover:hover) and (pointer:fine){ .voice:hover{transform:rotate(0) translateY(var(--tief,0))} }
+.bon-kopf{display:flex;justify-content:space-between;gap:12px;font-size:0.9375rem;padding-bottom:12px;border-bottom:2px dashed rgba(21,17,15,.35)}
+.bon-kopf b{font-weight:700}
+.voice blockquote{margin-top:16px;font-family:var(--font-display);font-weight:700;letter-spacing:-0.02em;font-size:clamp(1.1875rem,1.55vw,1.4375rem);line-height:1.28;text-wrap:pretty}
+.voice figcaption{margin-top:16px;font-size:0.9375rem;color:var(--ash-deep)}
 
 /* ============================================================
    RESERVIEREN
@@ -266,13 +288,26 @@ fieldset.field{border:0;padding:0;margin:0}
 .seat-plan{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:6px;background:#1A1512}
 .seat-plan .counter{fill:none;stroke:#3D342E;stroke-width:12;stroke-linejoin:round}
 .seat-plan .grill{fill:var(--ember)}
-.seat-plan .seat,.seat-plan .table{fill:#3D342E;transition:fill 260ms ease}
-.seat-plan[data-pref="grill"] .seat{fill:var(--ink)}
-.seat-plan[data-pref="tisch"] .table{fill:var(--ember)}
+.seat-plan .platz{cursor:pointer;outline:none}
+.seat-plan .platz .form{fill:var(--ink);transition:fill 200ms ease, transform 320ms var(--ease-out);transform-box:fill-box;transform-origin:center}
+.seat-plan .platz .griff{fill:transparent}
+.seat-plan .platz.is-belegt{cursor:not-allowed}
+.seat-plan .platz.is-belegt .form{fill:#3D342E}
+.seat-plan .platz.is-gewaehlt .form{fill:var(--ember);transform:scale(1.18)}
+.seat-plan .platz.tisch.is-gewaehlt .form{transform:none}
+.seat-plan .platz:focus-visible .griff{stroke:var(--ink);stroke-width:2}
+.seat-plan .nr{font-size:9px;font-weight:700;fill:var(--coal);pointer-events:none}
+.seat-plan .is-belegt .nr{fill:#8d8074}
+@media (hover:hover) and (pointer:fine){ .seat-plan .platz:not(.is-belegt):not(.is-gewaehlt):hover .form{fill:#ffb79c} }
+.seat-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:0.9375rem;color:var(--ash)}
+.seat-legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--ink)}
+.seat-legend .l-gew::before{background:var(--ember)} .seat-legend .l-bel::before{background:#3D342E;box-shadow:inset 0 0 0 1px #6b5e54}
+.reserve-form .plan-block{grid-column:1 / -1}
+.reserve-form .plan-block .seat-plan{max-width:none}
 .seat-plan text{font-family:var(--font-text);font-size:11px;fill:var(--ash)}
 .seat-plan .grill-label{fill:var(--coal);font-weight:700}
 .visit h3{font-size:1.5rem}
-.visit-caption{font-size:0.9375rem;color:var(--ash);margin-top:10px}
+.visit-caption{font-size:1.0625rem;font-weight:700;color:var(--ink);margin-top:12px;min-height:1.55em}
 .visit address{font-style:normal;margin-top:28px;font-size:1.125rem;line-height:1.45}
 .visit address a{font-weight:700;text-underline-offset:4px}
 .hours{margin-top:22px;width:100%;border-collapse:collapse}
@@ -281,12 +316,20 @@ fieldset.field{border:0;padding:0;margin:0}
 .hours tr.is-today th,.hours tr.is-today td{font-weight:700;color:var(--ember)}
 
 /* ============================================================
-   FOOTER – Glut-Fläche
+   FOOTER – der Name liegt in der Glut und entzündet sich beim Runterscrollen (--p 0…1)
    ============================================================ */
-.site-footer{background:var(--ember);color:var(--coal);padding:clamp(40px,7vh,72px) var(--gutter) 28px}
-.footer-mark{font-family:var(--font-display);font-weight:900;letter-spacing:-0.05em;line-height:0.78;font-size:clamp(6rem,26vw,22rem)}
-.footer-meta{margin-top:clamp(28px,5vh,48px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(20px,3vw,48px);font-size:0.9375rem;line-height:1.5;font-weight:500}
-.footer-meta a{text-underline-offset:3px}
+.site-footer{position:relative;background:var(--coal);color:var(--ink);padding:clamp(24px,4vh,48px) var(--gutter) 0;overflow:hidden;isolation:isolate}
+.site-footer::before{content:"";position:absolute;inset:0;z-index:-1;opacity:var(--p,1);
+  background:radial-gradient(80% 90% at 50% 116%, rgba(255,140,60,.55), rgba(241,90,48,.28) 38%, rgba(21,17,15,0) 74%)}
+.footer-meta{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,5fr) auto;gap:20px clamp(20px,4vw,72px);font-size:0.9375rem;line-height:1.5;color:var(--ash);border-top:1px solid var(--rule);padding-top:24px}
+.footer-meta a{text-underline-offset:3px;color:var(--ink);display:inline-block;padding:2px 0}
+.footer-mark{
+  font-family:var(--font-display);font-weight:900;letter-spacing:-0.05em;line-height:0.8;text-align:center;white-space:nowrap;
+  font-size:min(43vw, 46rem);margin:clamp(28px,6vh,72px) calc(var(--gutter) * -1) -0.13em;padding:.04em 0 .1em;
+  --hoch:calc(var(--p,1) * 100%);
+  background:linear-gradient(to top, #ffd694 0%, #ff9a4a calc(var(--hoch) * .22), #f15a30 calc(var(--hoch) * .48), #8f2c12 calc(var(--hoch) * .86), #2c1a15 calc(var(--hoch) * 1.22));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
 
 /* ============================================================
    MOBILE-STICKY-CTA
@@ -320,7 +363,8 @@ fieldset.field{border:0;padding:0;margin:0}
   .seat-plan{max-width:30rem}
 }
 @media (max-width: 760px){
-  .site-footer{padding-bottom:calc(28px + 76px)}   /* Platz für die Sticky-CTA, Footer-Farbe läuft durch */
+  .site-footer{padding-bottom:70px}   /* Platz für die Sticky-CTA */
+  .voice:nth-child(n){--tief:0px}
   .sticky-cta{display:flex}
   .nav-brand-sub{display:none}
   .menu-grid{grid-template-columns:minmax(0,1fr)}
@@ -485,14 +529,17 @@ fieldset.field{border:0;padding:0;margin:0}
   </div>
   <div class="voices">
     <figure class="voice">
+      <p class="bon-kopf"><b>Platz 3</b><span>2 × Adana, 2 × Ayran</span></p>
       <blockquote>„Der Adana schmeckt wie bei meinem Onkel in Adana, und das sage ich selten.“</blockquote>
       <figcaption>Serkan A., Stammgast seit der Eröffnung</figcaption>
     </figure>
     <figure class="voice">
+      <p class="bon-kopf"><b>Platz 8 und 9</b><span>1 × Kuzu Şiş, 1 × Sebze Şiş</span></p>
       <blockquote>„Am Grill sitzen ist das halbe Essen. Unbedingt die Plätze an der Theke nehmen.“</blockquote>
       <figcaption>Lena M., Google-Bewertung</figcaption>
     </figure>
     <figure class="voice">
+      <p class="bon-kopf"><b>Tisch 2</b><span>4 × Urfa, 1 × Künefe</span></p>
       <blockquote>„Online reserviert, zehn Minuten später kam der Rückruf. So einfach kann das sein.“</blockquote>
       <figcaption>Jonas K., Eimsbüttel</figcaption>
     </figure>
@@ -525,7 +572,7 @@ fieldset.field{border:0;padding:0;margin:0}
         <legend>Wo möchtest du sitzen?</legend>
         <div class="seat-choice">
           <input type="radio" name="seat" id="r-seat-grill" value="grill" checked>
-          <label for="r-seat-grill">Am Grill<small>Theke, 14 Plätze</small></label>
+          <label for="r-seat-grill">Am Grill<small>Theke, bis 4 Personen</small></label>
           <input type="radio" name="seat" id="r-seat-tisch" value="tisch">
           <label for="r-seat-tisch">Am Tisch<small>5 Tische, bis 8 Personen</small></label>
         </div>
@@ -548,21 +595,20 @@ fieldset.field{border:0;padding:0;margin:0}
   </div>
 
   <div class="visit">
-    <h3>So sitzt du</h3>
-    <svg class="seat-plan" id="seat-plan" data-pref="grill" viewBox="0 0 380 236" role="img" aria-label="Sitzplan: Theke mit 14 Plätzen rund um den Grill, daneben fünf Tische" style="margin-top:14px">
-      <!-- Theke als U um den Grill -->
-      <path class="counter" d="M36 52 H176 V184 H36"/>
-      <rect class="grill" x="40" y="86" width="96" height="64" rx="4"/>
-      <text class="grill-label" x="88" y="122" text-anchor="middle">Grill</text>
-      <g id="seats"></g>
-      <rect class="table" x="252" y="34" width="46" height="46" rx="6"/>
-      <rect class="table" x="314" y="34" width="46" height="46" rx="6"/>
-      <rect class="table" x="252" y="100" width="108" height="38" rx="6"/>
-      <rect class="table" x="252" y="158" width="46" height="46" rx="6"/>
-      <rect class="table" x="314" y="158" width="46" height="46" rx="6"/>
-      <text x="306" y="226" text-anchor="middle">Tische</text>
-    </svg>
-    <p class="visit-caption" id="seat-caption">Hell markiert: die Plätze an der Theke.</p>
+    <div id="plan-heim">
+      <div class="plan-block" id="plan-block">
+        <h3>Tipp deinen Platz an</h3>
+        <svg class="seat-plan" id="seat-plan" viewBox="0 0 380 236" role="group" aria-label="Sitzplan: Theke mit 14 Plätzen rund um den Grill, daneben fünf Tische" style="margin-top:14px">
+          <!-- Theke als U um den Grill -->
+          <path class="counter" d="M36 52 H176 V184 H36"/>
+          <rect class="grill" x="40" y="86" width="96" height="64" rx="4"/>
+          <text class="grill-label" x="88" y="122" text-anchor="middle">Grill</text>
+          <g id="seats"></g>
+        </svg>
+        <p class="seat-legend"><span>frei</span><span class="l-gew">dein Platz</span><span class="l-bel">belegt (Beispiel)</span></p>
+        <p class="visit-caption" id="seat-caption" aria-live="polite"></p>
+      </div>
+    </div>
     <address>
       Kor Ocakbaşı<br>Musterstraße 21<br>20259 Hamburg<br>
       <a class="num" href="tel:+4940000000">040 000 00 00</a>
@@ -580,13 +626,13 @@ fieldset.field{border:0;padding:0;margin:0}
 </section>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-mark" aria-hidden="true">Kor</div>
+<footer class="site-footer" id="footer">
   <div class="footer-meta">
     <p>„Kor“ ist das türkische Wort für glühende Kohle.</p>
     <p>Fiktiver Betrieb, Design-Demo von VISYBLE ONE. Namen, Adresse, Telefonnummer, Preise, Bewertungen und Stimmen sind erfunden.</p>
     <p><a href="#start">Nach oben</a><br><a href="https://visybleone.de/impressum">Impressum</a><br><a href="https://visybleone.de/datenschutz">Datenschutz</a></p>   <!-- Demo liegt unter visybleone.de → dessen Rechtstexte gelten -->
   </div>
+  <div class="footer-mark" aria-hidden="true">Kor</div>
 </footer>
 
 <div class="sticky-cta" id="sticky-cta">
@@ -835,21 +881,173 @@ fieldset.field{border:0;padding:0;margin:0}
     });
   });
 
+  /* ============================================================
+     SPIESSE IN 3D – ein WebGL-Canvas im Track, Fragment-Shader mit Raymarching.
+     Jedes Stück dreht sich mit dem Scrollen über der Glut und wird dabei brauner.
+     Ohne WebGL bleiben die einfachen CSS-Stücke stehen.
+     ============================================================ */
+  // Stück: [halbe Breite, Radius, Typ]   Typen: 0 Hack, 1 Würfel, 2 Flügel, 3 Aubergine, 4 Tomate, 5 Paprika, 6 Zwiebel, 7 Pilz
+  const PIECES = {
+    adana:    [[128, 27, 0]],
+    urfa:     [[128, 31, 0]],
+    sis:      [[25,29,1],[24,31,1],[26,28,1],[24,30,1],[25,29,1]],
+    kanat:    [[33,27,2],[32,30,2],[34,27,2],[31,29,2]],
+    ciger:    [[15,18,8],[14,20,8],[16,18,8],[15,19,8],[14,18,8],[16,20,8],[15,18,8],[14,19,8]],
+    patlican: [[11,38,3],[23,28,0],[11,40,3],[23,29,0],[11,39,3],[23,28,0],[11,38,3]],
+    sebze:    [[14,34,5],[13,30,6],[22,27,4],[14,35,5],[19,27,7],[13,30,6],[22,27,4]],
+  };
+  const FS = `precision highp float;
+    uniform vec2 org; uniform float k, hc, roll, gar, t, art, xa, xb; uniform vec4 st[8]; uniform int nst;
+    float h1(vec3 p){ p=fract(p*.3183099+vec3(.71,.113,.419)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float ns(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f);
+      return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    float fb(vec3 p){ return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15; }
+    vec4 S; float ph;                                   // aktuelles Stück: Mitte x, halbe Breite, Radius, Typ
+    vec3 dreh(vec3 p){ float a=roll+ph, c=cos(a), s=sin(a); return vec3(p.x-S.x, c*p.y-s*p.z, s*p.y+c*p.z); }
+    float box(vec3 q, vec3 b, float r){ vec3 d=abs(q)-b+r; return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r; }
+    float map(vec3 p){
+      vec3 q=dreh(p); float R=S.z, w=S.y, d;
+      if(S.w<.5){ float g=sin(q.x*.235+sin(atan(q.y,q.z))*.7); float rr=R*(.93+.075*g); vec2 e=vec2(max(abs(q.x)-w+R*.62,0.)*1.45, length(q.yz*vec2(1.,1.12))); d=length(e)-rr; d-=(ns(q*.12)-.5)*4.5; }
+      else if(S.w<1.5){ d=box(q,vec3(w,R*.86,R*.80),9.)-(ns(q*.09)-.5)*6.; }
+      else if(S.w<2.5){ float u=q.x/w; float rr=R*(.86+.20*sin(u*2.3+.6)); q.y+=u*u*5.; d=length(vec2(max(abs(q.x)-w+R*.8,0.)*1.15,length(q.yz*vec2(1.,1.2))))-rr; d-=(ns(q*.11)-.5)*5.; }
+      else if(S.w<3.5){ vec2 e=vec2(abs(q.x)-w, length(q.yz)-R)+4.; d=length(max(e,0.))+min(max(e.x,e.y),0.)-4.; d-=(ns(q*.07)-.5)*2.5; }
+      else if(S.w<4.5){ d=length(q*vec3(1.12,1.,1.))-R+1.5*sin(atan(q.y,q.z)*5.)*.5; }
+      else if(S.w<5.5){ q.x+=q.y*q.y*.004; d=box(q,vec3(w*.8,R,R*.86),8.)-(ns(q*.06)-.5)*5.; }
+      else if(S.w<6.5){ q.x+=q.y*q.y*.007; d=box(q,vec3(w,R,R*.9),6.)+sin(q.x*1.1)*1.0; }
+      else if(S.w<7.5){ d=length(q*vec3(1.35,1.,1.))-R*(.98); d=max(d,-(q.x+R*2.)); }
+      else { d=box(q,vec3(w,R*.84,R*.78),5.)-(ns(q*.14)-.5)*5.; }
+      return d*.72; }
+    void main(){
+      vec2 px=vec2(gl_FragCoord.x/k, hc-gl_FragCoord.y/k)-org; float y=hc*.5-px.y;                          // y nach oben, Achse = Spieß
+      // nächstes Stück wählen: die Stücke überlappen kaum, eins reicht
+      float best=1e4; for(int i=0;i<8;i++){ if(i>=nst) break; float d=abs(px.x-st[i].x)-st[i].y; if(d<best){ best=d; S=st[i]; ph=S.x*.013; } }
+      vec3 c=vec3(0); float a=0.;
+      if(best<9.){
+        vec3 p=vec3(px.x,y,S.z+16.); float nah=1e3; bool hit=false;
+        for(int i=0;i<34;i++){ float d=map(p); nah=min(nah,d); if(d<.12){ hit=true; break; } p.z-=d; if(p.z<-S.z-8.) break; }
+        if(hit){
+          vec2 e=vec2(.9,0); vec3 n=normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));
+          vec3 q=dreh(p); float f=fb(q*.10), fein=fb(q*.42+11.); float T=S.w; vec3 roh, br; float oel=.75, kohl=1.;
+          if(T<.5){ roh=vec3(.62,.25,.17); br=vec3(.44,.17,.075); }
+          else if(T<1.5){ roh=vec3(.70,.35,.27); br=vec3(.52,.25,.11); }
+          else if(T<2.5){ roh=vec3(.86,.52,.26); br=vec3(.78,.36,.09); oel=1.1; }
+          else if(T<3.5){ float rand=smoothstep(S.z-5.,S.z-1.5,length(q.yz)); roh=mix(vec3(.80,.72,.48),vec3(.20,.07,.22),rand); br=mix(vec3(.58,.40,.16),vec3(.13,.05,.12),rand); kohl=.7; }
+          else if(T<4.5){ roh=vec3(.86,.16,.07); br=vec3(.72,.12,.04); oel=1.5; kohl=.55; }
+          else if(T<5.5){ roh=vec3(.30,.50,.12); br=vec3(.30,.37,.08); oel=1.4; kohl=.8; }
+          else if(T<6.5){ float l=.5+.5*sin(q.x*1.1); roh=mix(vec3(.93,.86,.78),vec3(.62,.24,.42),l*.55); br=mix(vec3(.82,.62,.36),vec3(.45,.17,.24),l*.5); kohl=.75; }
+          else if(T<7.5){ roh=vec3(.84,.74,.58); br=vec3(.60,.42,.22); kohl=.6; }
+          else { roh=vec3(.42,.17,.13); br=vec3(.28,.115,.06); }
+          vec3 alb=mix(roh,br,smoothstep(.0,.9,gar*1.15+(f-.5)*.9)); alb*=.78+.5*fein;
+          float grat=T<.5?.5+.5*sin(q.x*.235+sin(atan(q.y,q.z))*.7):.5;                                        // Fingerrillen bräunen oben zuerst
+          float ko=smoothstep(.50,.74,f*.72+fein*.30+grat*.16-.10)*kohl*(.12+.80*gar); alb=mix(alb,vec3(.045,.028,.022),ko);
+          if(T<.5){ float pap=smoothstep(.71,.76,ns(q*.55+3.)); alb=mix(alb,art<.5?vec3(.72,.10,.03):vec3(.22,.24,.07),pap*.55); }                // Paprika bzw. Petersilie im Hack
+          n=normalize(n+(vec3(fb(q*.5),fb(q*.5+9.),fb(q*.5+21.))-.5)*.42);
+          vec3 L=normalize(vec3(-.42,.72,.62)), G=normalize(vec3(.12,-1.,.42)); float fl=1.+.10*sin(t*7.+px.x*.02)+.06*sin(t*13.);
+          float k1=max(dot(n,L),0.), k2=max(dot(n,G)*.75+.25,0.);
+          c=alb*(vec3(.16,.13,.12)+vec3(1.05,.96,.86)*k1*1.05+vec3(1.55,.52,.15)*k2*fl);
+          float s1=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),26.), s2=pow(max(dot(reflect(-G,n),vec3(0,0,1)),0.),14.);
+          c+=(vec3(1.,.93,.82)*s1*.55+vec3(1.,.42,.12)*s2*.5*fl)*oel*(.45+.55*gar)*(1.-ko*.6);
+          c+=vec3(1.,.40,.10)*pow(1.-max(n.z,0.),3.)*max(-n.y,0.)*.7*fl;                                           // Glutkante unten
+          c=c/(1.+c*.30); c=pow(c,vec3(.86)); a=1.;
+        } else a=smoothstep(.9,.0,nah)*.0;
+      }
+      // flacher Stahlspieß mit Spitze
+      if(a<1. && px.x>xa && px.x<xb){ float hb=3.4*smoothstep(0.,46.,xb-px.x); float m=smoothstep(hb+.6,hb-.4,abs(y)); float v=y/3.4; vec3 stahl=mix(vec3(.38,.42,.43),vec3(.90,.93,.94),smoothstep(-.6,.8,v)); stahl+=vec3(.75,.24,.05)*smoothstep(.1,-1.,v)*.7; c=mix(stahl,c,a); a=max(a,m); }
+      gl_FragColor=vec4(c*a,a); }`;
   const skewer = $('spiess'), track = $('skewer-track');
+  let fire = null;
+  (function initFire(){
+    const li = document.createElement('li'), c = document.createElement('canvas');
+    li.className = 'skewer-fire'; li.setAttribute('role', 'presentation'); li.setAttribute('aria-hidden', 'true'); li.appendChild(c);
+    const g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });   // Buffer behalten: gezeichnet wird nur der sichtbare Ausschnitt
+    if (!g) return;
+    const pr = g.createProgram();
+    for (const [ty, src] of [[g.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0,1); }'], [g.FRAGMENT_SHADER, FS]]){
+      const o = g.createShader(ty); g.shaderSource(o, src); g.compileShader(o);
+      if (!g.getShaderParameter(o, g.COMPILE_STATUS)){ console.warn('Spieße: CSS-Fallback', g.getShaderInfoLog(o)); return; }
+      g.attachShader(pr, o);
+    }
+    g.bindAttribLocation(pr, 0, 'a'); g.linkProgram(pr); g.useProgram(pr);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), g.STATIC_DRAW);
+    g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    const u = {}; ['org','k','hc','roll','gar','t','art','xa','xb','st','nst'].forEach(n => u[n] = g.getUniformLocation(pr, n));
+    track.appendChild(li); skewer.classList.add('has-fire');
+    c.addEventListener('webglcontextlost', () => { fire = null; skewer.classList.remove('has-fire'); li.remove(); });
+    fire = { c, li, g, u, items: [], k: 1, gar: 0.12, seen: false, raf: 0, last: 0 };
+  })();
+  function fireLayout(){
+    if (!fire) return;
+    fire.h = skewer.classList.contains('is-swipe') ? 150 : 196;                                      // wie --fh im CSS
+    fire.li.style.width = '0px';
+    const w = Math.ceil(track.scrollWidth), max = Math.min(4096, fire.g.getParameter(fire.g.MAX_RENDERBUFFER_SIZE));
+    fire.k = Math.min(window.devicePixelRatio || 1, 2, max / w);
+    fire.li.style.width = w + 'px'; fire.c.style.width = w + 'px';
+    fire.c.width = Math.floor(w * fire.k); fire.c.height = Math.round(fire.h * fire.k); fire.w = w;
+    fire.items = [...track.querySelectorAll('.skewer-item')].map(el => {
+      const kind = el.querySelector('.skewer-meat').dataset.kind, list = PIECES[kind];
+      const innen = el.clientWidth - parseFloat(getComputedStyle(el).paddingRight);
+      const lang = list.reduce((a, p) => a + p[0] * 2 - 1, 0), f = Math.min(1.5, (innen - 6) / lang);
+      let x = 2; const st = new Float32Array(32);
+      list.forEach((p, i) => { st.set([x + p[0] * f, p[0] * f, p[1] * Math.min(f, 1.36), p[2]], i * 4); x += (p[0] * 2 - 1) * f; });
+      return { x: el.offsetLeft, w: el.offsetWidth, st, n: list.length, urfa: kind === 'urfa' ? 1 : 0 };
+    });
+    fireDraw(performance.now()); fireWake();
+  }
+  function fireDraw(now){
+    const { g, u, k, items } = fire, tr = track.getBoundingClientRect(), vw = window.innerWidth;
+    const links = skewer.classList.contains('is-swipe') ? track.scrollLeft : -tr.left;              // sichtbarer Ausschnitt in Track-Koordinaten
+    g.viewport(0, 0, fire.c.width, fire.c.height); g.enable(g.SCISSOR_TEST);
+    const end = items.length ? items[items.length - 1] : null; if (!end) return;
+    items.forEach((it, i) => {
+      const a = i ? it.x - (it.x - items[i-1].x - items[i-1].w) : 0, b = i < items.length - 1 ? it.x + it.w : fire.w;   // Lücke gehört zum rechten Nachbarn
+      if (b < links - 60 || a > links + vw + 60) return;
+      g.scissor(Math.floor(a * k), 0, Math.ceil((b - a) * k) + 1, fire.c.height); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+      g.uniform2f(u.org, it.x, 0); g.uniform1f(u.k, k); g.uniform1f(u.hc, fire.h);
+      g.uniform1f(u.roll, reduced.matches ? 0.6 : window.scrollY * 0.0062 + now * 0.00022 + i * 0.8);
+      g.uniform1f(u.gar, fire.gar); g.uniform1f(u.t, reduced.matches ? 0 : now / 1000 % 600); g.uniform1f(u.art, it.urfa);
+      g.uniform1f(u.xa, items[0].x - 60 - it.x); g.uniform1f(u.xb, end.x + end.w + 14 - it.x);
+      g.uniform4fv(u.st, it.st); g.uniform1i(u.nst, it.n); g.drawArrays(g.TRIANGLES, 0, 3);
+    });
+  }
+  function fireTick(now){
+    fire && (fire.raf = 0); if (!fire || !fire.seen || document.hidden) return;
+    const dt = Math.min(0.1, (now - fire.last) / 1000); fire.last = now;
+    const r = skewer.getBoundingClientRect(), p = maxShift ? clamp(-r.top / Math.max(1, r.height - window.innerHeight), 0, 1) : 0;
+    fire.gar = Math.min(1, Math.max(fire.gar + dt / 9, 0.12 + p * 0.95));                            // gart mit der Zeit, beim Scrollen schneller
+    fireDraw(now); fire.raf = requestAnimationFrame(fireTick);
+  }
+  function fireWake(){
+    if (!fire) return; if (reduced.matches){ fire.gar = 0.8; fireDraw(0); return; }
+    if (fire.seen && !fire.raf){ fire.last = performance.now(); fire.raf = requestAnimationFrame(fireTick); }
+  }
+  if (fire && 'IntersectionObserver' in window){
+    new IntersectionObserver(([en]) => { if (!fire) return; fire.seen = en.isIntersecting; if (fire.seen) fireWake(); else fire.gar = 0.12; }, { rootMargin: '100px' }).observe(skewer);   // außerhalb: wieder roh, beim nächsten Mal gart es neu
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) fireWake(); });
+  }
+
+  /* Footer: Name entzündet sich, je weiter er ins Bild kommt */
+  const footer = $('footer');
+  function footerHeat(){
+    if (reduced.matches) return;
+    const r = footer.getBoundingClientRect(); if (r.top > window.innerHeight) return;
+    footer.style.setProperty('--p', clamp((window.innerHeight - r.top) / Math.min(r.height, window.innerHeight) * 1.15 - 0.15, 0.02, 1).toFixed(3));
+  }
+
   let maxShift = 0;
   function layoutSkewer(){
     const isNarrow = window.innerWidth < 900;
     const isStatic = reduced.matches || isNarrow;
     skewer.classList.toggle('is-static', isStatic);
-    skewer.classList.toggle('is-swipe', isNarrow);
+    skewer.classList.toggle('is-swipe', isStatic);
     // Wisch-Reihe per Tastatur erreichbar machen (Pfeiltasten scrollen)
-    if (isNarrow){ track.tabIndex = 0; track.setAttribute('aria-label', 'Spieße, waagerecht scrollbar'); }
+    if (isStatic){ track.tabIndex = 0; track.setAttribute('aria-label', 'Spieße, waagerecht scrollbar'); }
     else { track.removeAttribute('tabindex'); track.removeAttribute('aria-label'); }
-    if (isStatic){ skewer.style.height = ''; track.style.transform = ''; maxShift = 0; return; }
+    if (isStatic){ skewer.style.height = ''; track.style.transform = ''; maxShift = 0; fireLayout(); return; }
     maxShift = Math.max(0, track.scrollWidth - window.innerWidth);
     // Scrollstrecke = horizontaler Weg, damit sich 1 px Scrollen wie 1 px Bewegung anfühlt
     skewer.style.height = `${window.innerHeight + maxShift}px`;
-    scrubSkewer();
+    scrubSkewer(); fireLayout();
   }
   function scrubSkewer(){
     if (!maxShift) return;
@@ -860,23 +1058,48 @@ fieldset.field{border:0;padding:0;margin:0}
   let scrollRaf = 0;
   window.addEventListener('scroll', () => {
     if (scrollRaf) return;
-    scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; scrubSkewer(); });
+    scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; scrubSkewer(); footerHeat(); });
   }, { passive: true });
 
   /* ============================================================
      RESERVIERUNG
      ============================================================ */
-  // Sitzplan: 14 Plätze außen an der U-Theke
+  // Sitzplan: 14 Plätze außen an der U-Theke, dazu fünf Tische. Alles antippbar.
   const seats = $('seats'), NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attr, eltern) => { const e = document.createElementNS(NS, tag); for (const k in attr) e.setAttribute(k, attr[k]); eltern.appendChild(e); return e; };
   const seatPos = [];
   for (let i = 0; i < 5; i++) seatPos.push([50 + i * 28, 30]);        // oben
   for (let i = 0; i < 4; i++) seatPos.push([198, 70 + i * 32]);       // rechts
-  for (let i = 0; i < 5; i++) seatPos.push([50 + i * 28, 206]);       // unten
-  seatPos.forEach(([x, y]) => {
-    const c = document.createElementNS(NS, 'circle');
-    c.setAttribute('class', 'seat'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 9);
-    seats.appendChild(c);
+  for (let i = 4; i >= 0; i--) seatPos.push([50 + i * 28, 206]);      // unten, von rechts: so sind Nachbarn auch in der Zählung Nachbarn
+  const TABLES = [[252,34,46,46,4],[314,34,46,46,4],[252,100,108,38,8],[252,158,46,46,4],[314,158,46,46,4]];   // x, y, Breite, Höhe, Plätze
+  const seatEls = seatPos.map(([x, y], i) => {
+    const g = mk('g', { class: 'platz sitz', role: 'button', tabindex: 0, 'data-i': i }, seats);
+    mk('circle', { class: 'griff', cx: x, cy: y, r: 14 }, g); mk('circle', { class: 'form', cx: x, cy: y, r: 10 }, g);
+    mk('text', { class: 'nr', x, y: y + 3.2, 'text-anchor': 'middle' }, g).textContent = i + 1; return g;
   });
+  const tableEls = TABLES.map(([x, y, w, h, n], i) => {
+    const g = mk('g', { class: 'platz tisch', role: 'button', tabindex: 0, 'data-i': i }, seats);
+    mk('rect', { class: 'griff', x: x - 5, y: y - 5, width: w + 10, height: h + 10, rx: 9 }, g); mk('rect', { class: 'form', x, y, width: w, height: h, rx: 6 }, g);
+    mk('text', { class: 'nr', x: x + w / 2, y: y + h / 2 + 3.2, 'text-anchor': 'middle' }, g).textContent = `T${i + 1}`; return g;
+  });
+  // Beispielbelegung: hängt an Datum und Uhrzeit, bleibt für dieselbe Auswahl gleich
+  let taken = new Set(), takenT = new Set(), seatStart = 5, seatPick = [], tablePick = 2;
+  function belegung(){
+    const key = `${dateIn.value}${timeSel.value}`; let h = 7; for (const ch of key) h = Math.imul(h, 31) + ch.charCodeAt(0) | 0;
+    const rnd = mulberry32(h); taken = new Set(); takenT = new Set();
+    const voll = 3 + Math.floor(rnd() * 3); while (taken.size < voll) taken.add(Math.floor(rnd() * 14));
+    while (takenT.size < 2) takenT.add([0, 1, 3, 4][Math.floor(rnd() * 4)]);                            // Tisch 3 bleibt für große Runden frei
+  }
+  // zusammenhängende freie Plätze, die den angetippten Platz enthalten; sonst die nächstgelegenen
+  function finde(start, n){
+    let best = null, bd = 99;
+    for (let a = 0; a + n <= 14; a++){
+      const run = Array.from({ length: n }, (_, k) => a + k); if (run.some(i => taken.has(i))) continue;
+      const d = run.includes(start) ? Math.abs(a - start) * 0.01 : Math.min(...run.map(i => Math.abs(i - start))) + 1;
+      if (d < bd){ bd = d; best = run; }
+    }
+    return best;
+  }
 
   const timeSel = $('r-time');
   for (let m = 17 * 60; m <= 21 * 60 + 30; m += 30){
@@ -893,7 +1116,9 @@ fieldset.field{border:0;padding:0;margin:0}
 
   let people = 2;
   const out = $('r-people-out'), plan = $('seat-plan'), hintEl = $('reserve-hint');
-  const seatGrill = $('r-seat-grill'), seatTisch = $('r-seat-tisch');
+  const seatGrill = $('r-seat-grill'), seatTisch = $('r-seat-tisch'), caption = $('seat-caption');
+  const liste = a => a.length < 2 ? String(a[0]) : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`;
+  let wo = '';
   function syncReserve(){
     out.textContent = String(people);
     $('r-minus').disabled = people <= 1; $('r-plus').disabled = people >= 8;
@@ -903,10 +1128,45 @@ fieldset.field{border:0;padding:0;margin:0}
       hintEl.textContent = 'An der Theke sitzen höchstens vier nebeneinander. Für eure Runde nehmen wir einen Tisch.';
     } else if (people <= 4 && !hintEl.dataset.keep){ hintEl.textContent = ''; }
     seatGrill.disabled = people > 4;
-    const pref = seatTisch.checked ? 'tisch' : 'grill';
-    plan.dataset.pref = pref;
-    $('seat-caption').textContent = pref === 'grill' ? 'Hell markiert: die Plätze an der Theke.' : 'Orange markiert: die Tische.';
+    let theke = seatGrill.checked;
+    seatPick = theke ? finde(seatStart, people) || [] : [];
+    if (theke && !seatPick.length){ theke = false; seatTisch.checked = true; hintEl.textContent = `An der Theke sind um diese Zeit keine ${people} Plätze nebeneinander frei. Wir nehmen einen Tisch.`; }
+    if (!theke && (takenT.has(tablePick) || TABLES[tablePick][4] < people)) tablePick = TABLES.findIndex((t, i) => !takenT.has(i) && t[4] >= people);
+    seatEls.forEach((g, i) => {
+      const b = taken.has(i), w = seatPick.includes(i);
+      g.classList.toggle('is-belegt', b); g.classList.toggle('is-gewaehlt', w);
+      g.setAttribute('aria-label', `Platz ${i + 1} am Grill, ${b ? 'belegt' : w ? 'ausgewählt' : 'frei'}`); g.setAttribute('aria-pressed', w); g.setAttribute('aria-disabled', b);
+    });
+    tableEls.forEach((g, i) => {
+      const b = takenT.has(i), w = !theke && i === tablePick;
+      g.classList.toggle('is-belegt', b); g.classList.toggle('is-gewaehlt', w);
+      g.setAttribute('aria-label', `Tisch ${i + 1}, bis ${TABLES[i][4]} Personen, ${b ? 'belegt' : w ? 'ausgewählt' : 'frei'}`); g.setAttribute('aria-pressed', w); g.setAttribute('aria-disabled', b);
+    });
+    wo = theke ? `${people === 1 ? 'Platz' : 'Plätze'} ${liste(seatPick.map(i => i + 1))} am Grill` : `Tisch ${tablePick + 1}`;
+    caption.textContent = `${wo}, ${timeSel.value}`;
   }
+  // Platz oder Tisch antippen
+  function waehle(g){
+    const i = +g.dataset.i, tisch = g.classList.contains('tisch');
+    if (g.classList.contains('is-belegt')){ caption.textContent = `${tisch ? 'Tisch' : 'Platz'} ${i + 1} ist um diese Zeit belegt.`; return; }
+    if (tisch){
+      if (TABLES[i][4] < people){ caption.textContent = `Tisch ${i + 1} ist für höchstens ${TABLES[i][4]} Personen.`; return; }
+      tablePick = i; seatTisch.checked = true;
+    } else {
+      if (people > 4){ caption.textContent = 'An der Theke sitzen höchstens vier nebeneinander.'; return; }
+      seatStart = i; seatGrill.checked = true;
+    }
+    hintEl.textContent = ''; syncReserve();
+    if (!tisch && !seatPick.includes(i)) caption.textContent = `Dort sind keine ${people} Plätze nebeneinander frei. Am nächsten dran: ${wo}.`;
+  }
+  seats.addEventListener('click', e => { const g = e.target.closest('.platz'); if (g) waehle(g); });
+  seats.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const g = e.target.closest('.platz'); if (g){ e.preventDefault(); waehle(g); } });
+  timeSel.addEventListener('change', () => { belegung(); syncReserve(); });
+  dateIn.addEventListener('change', () => { belegung(); syncReserve(); });
+  // Handy/Tablet: Plan sitzt im Formular direkt nach der Platzwahl, Desktop: rechte Spalte
+  const planBlock = $('plan-block'), schmal = matchMedia('(max-width: 1000px)');
+  const setzePlan = () => schmal.matches ? hintEl.before(planBlock) : $('plan-heim').appendChild(planBlock);
+  schmal.addEventListener('change', setzePlan); setzePlan(); belegung();
   $('r-minus').addEventListener('click', () => { people = Math.max(1, people - 1); syncReserve(); });
   $('r-plus').addEventListener('click', () => { people = Math.min(8, people + 1); syncReserve(); });
   seatGrill.addEventListener('change', syncReserve);
@@ -927,7 +1187,7 @@ fieldset.field{border:0;padding:0;margin:0}
     if (new Date(dateIn.value + 'T12:00').getDay() === 1){ done.textContent = 'Montag ist Ruhetag. Bitte wähle einen anderen Tag.'; dateIn.focus(); return; }
     if (!name.value.trim()){ done.textContent = 'Bitte gib deinen Namen an, damit wir den Platz für dich aufschreiben können.'; name.focus(); return; }
     if (tel.value.replace(/\D/g, '').length < 6){ done.textContent = 'Bitte gib eine Telefonnummer an, unter der wir bestätigen können.'; tel.focus(); return; }
-    const where = seatTisch.checked ? 'am Tisch' : 'am Grill';
+    const where = wo;
     done.textContent = `Demo: Hier ginge die Anfrage raus: ${people} ${people === 1 ? 'Person' : 'Personen'}, ${timeSel.value}, ${where}. Es wurden keine Daten gesendet.`;
   });
 
@@ -975,7 +1235,7 @@ fieldset.field{border:0;padding:0;margin:0}
   /* ============================================================
      START & RESIZE
      ============================================================ */
-  buildGlut(); wakeGlut(); layoutSkewer();
+  buildGlut(); wakeGlut(); layoutSkewer(); footerHeat();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSkewer);
   let resizeRaf = 0, lastW = window.innerWidth;
   window.addEventListener('resize', () => {
