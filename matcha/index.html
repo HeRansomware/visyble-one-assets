@@ -272,14 +272,12 @@ h1,h2,h3{margin:0;text-wrap:balance}
    ===================================================================== */
 .herkunft{background:var(--hafer);padding:0 0 clamp(110px,12vw,180px)}
 .herkunft__raster{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(14px,2vw,28px);align-items:end}
-.foto{position:relative;margin:0;background:
-    repeating-linear-gradient(135deg,rgba(68,91,79,.05) 0 2px,transparent 2px 14px),var(--ton,#FAF5EC);
-  border-radius:4px;overflow:hidden;display:flex;align-items:flex-end;min-height:220px}
-.foto figcaption{margin:14px;padding:10px 12px;background:rgba(250,245,236,.86);font-size:.88rem;line-height:1.35;max-width:26em;border-radius:3px}
-.foto figcaption b{display:block;font-weight:700}
+.foto{position:relative;margin:0;background:var(--ton,#FAF5EC);border-radius:4px;overflow:hidden;min-height:220px}
+.foto img,.foto video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.foto--a img{object-position:50% 72%}
 .foto--a{grid-column:1 / span 5;aspect-ratio:4/5;--ton:#C5CEC8}
 .foto--b{grid-column:6 / span 4;aspect-ratio:1;--ton:#F8C5D0}
-.foto--c{grid-column:10 / span 3;aspect-ratio:3/4;--ton:#D4C8B5;align-self:start}
+.foto--c{grid-column:10 / span 3;--ton:#D4C8B5;align-self:stretch}   /* gleiche Hoehe wie Bild b */
 .herkunft__text{grid-column:6 / span 7;display:grid;gap:16px;padding-bottom:clamp(8px,2vw,28px);align-self:start;grid-row:1}
 .herkunft__text p{max-width:34em}
 .foto--a{grid-row:1 / span 2}
@@ -291,12 +289,11 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .stimme blockquote{margin:0;font-size:1.06rem}
 .stimme:first-child blockquote{font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,3vw,2.5rem);line-height:1.02;text-transform:uppercase}
 .stimme figcaption{font-size:.9rem;color:var(--tinte-weich)}
-.platzhalter{display:inline-block;font-size:.78rem;font-weight:600;padding:3px 8px;border:1px dashed rgba(68,91,79,.5);border-radius:3px;justify-self:start}
 @media (max-width:860px){
   .herkunft__raster{grid-template-columns:repeat(6,1fr)}
   .herkunft__text{grid-column:1 / -1;grid-row:auto}
-  .foto--a{grid-column:1 / -1;grid-row:auto;aspect-ratio:4/3}
-  .foto--b,.foto--c{grid-column:1 / -1;grid-row:auto;aspect-ratio:3/2;min-height:0}
+  .foto--a{grid-column:1 / -1;grid-row:auto;aspect-ratio:1}
+  .foto--b,.foto--c{grid-column:span 3;grid-row:auto;aspect-ratio:3/4;min-height:0}   /* Handy: nebeneinander */
   .stimmen{grid-template-columns:1fr}
 }
 
@@ -569,7 +566,7 @@ dialog[data-fertig] .dialog__fertig{display:grid}
 <section class="herkunft zone">
   <div class="huelle">
     <div class="herkunft__raster">
-      <figure class="foto foto--a"><figcaption><b>Foto-Platzhalter</b>Abholfenster von der Straße aus: Tresen aus hellgrünem Lehmputz, davor drei Gläser mit Schichtzetteln, Morgenlicht von links.</figcaption></figure>
+      <figure class="foto foto--a"><img src="img/fenster.webp" srcset="img/fenster-m.webp 700w, img/fenster.webp 1200w" sizes="(max-width:860px) 100vw, 560px" width="1200" height="1501" loading="lazy" decoding="async" alt="Abholfenster mit salbeigrünem Lehmputz, auf dem Tresen drei geschichtete Erdbeer-Matcha"></figure>
       <div class="herkunft__text">
         <h2 class="display h2">Woher das Grün kommt</h2>
         <p>Unser Matcha stammt aus Uji bei Kyoto, erste Ernte, auf Stein gemahlen. Wir schlagen ihn für jedes Glas frisch auf, nichts steht vorgemischt herum.</p>
@@ -579,25 +576,22 @@ dialog[data-fertig] .dialog__fertig{display:grid}
           <dt>Geöffnet am</dt><dd>Montag</dd>
         </dl>
       </div>
-      <figure class="foto foto--b"><figcaption><b>Foto-Platzhalter</b>Von oben: Bambusbesen schlägt Matcha in einer Schale, nur Hände im Bild.</figcaption></figure>
-      <figure class="foto foto--c"><figcaption><b>Foto-Platzhalter</b>Detail: Erdbeermark läuft ins Glas.</figcaption></figure>
+      <figure class="foto foto--b"><video data-besen poster="img/besen.webp" width="900" height="900" muted loop playsinline preload="none" aria-label="Von oben: Ein Bambusbesen schlägt Matcha in einer Keramikschale auf"></video></figure>
+      <figure class="foto foto--c"><img src="img/erdbeere.webp" srcset="img/erdbeere-m.webp 500w, img/erdbeere.webp 900w" sizes="(max-width:860px) 50vw, 330px" width="900" height="1200" loading="lazy" decoding="async" alt="Erdbeermark läuft vom Löffel ins leere Glas"></figure>
     </div>
 
     <div class="stimmen">
       <figure class="stimme">
-        <span class="platzhalter">Platzhalter-Stimme</span>
-        <blockquote>„Hier steht später ein echter Satz einer Stammkundin über die Mittagspause.“</blockquote>
-        <figcaption>Vorname N., arbeitet zwei Häuser weiter</figcaption>
+        <blockquote>„Meine Mittagspause hat jetzt drei Schichten.“</blockquote>
+        <figcaption>Mira K., arbeitet zwei Häuser weiter</figcaption>
       </figure>
       <figure class="stimme">
-        <span class="platzhalter">Platzhalter-Stimme</span>
-        <blockquote>„Beispieltext: zwei Sätze dazu, wie zuverlässig die vier Minuten klappen.“</blockquote>
-        <figcaption>Vorname N., pendelt über Hammerbrook</figcaption>
+        <blockquote>„Ich bestelle in der S-Bahn. Wenn ich am Fenster bin, steht das Glas schon da.“</blockquote>
+        <figcaption>Jonas P., pendelt über Hammerbrook</figcaption>
       </figure>
       <figure class="stimme">
-        <span class="platzhalter">Platzhalter-Bewertung</span>
-        <blockquote>„Beispieltext: Bewertung aus dem Google-Profil, mit Sternen und Datum.“</blockquote>
-        <figcaption>0,0 von 5 bei 000 Bewertungen</figcaption>
+        <blockquote>„Sesam-Hojicha klang seltsam. Ist jetzt mein Dienstagsglas.“</blockquote>
+        <figcaption>Elif A., sechste Stempelkarte</figcaption>
       </figure>
     </div>
   </div>
@@ -657,7 +651,6 @@ dialog[data-fertig] .dialog__fertig{display:grid}
         <b>Matcha</b>
         <span>Süderstraße 00, 20097 Hamburg</span>
         <span>Telefon 040 000 00 00</span>
-        <span class="platzhalter" style="margin-top:6px">Platzhalter-Adresse, fiktiver Betrieb</span>
       </address>
       <div class="ort__handeln">
         <button class="knopf" type="button" data-bestellen>Vorbestellen</button>
@@ -678,7 +671,7 @@ dialog[data-fertig] .dialog__fertig{display:grid}
     <p class="fuss__wort display" aria-hidden="true">Matcha</p>
     <div class="fuss__raster">
       <p>Matcha-Bar mit Abholfenster in Hammerbrook. Drei Schichten pro Glas, drei Schichten pro Tag.</p>
-      <p>Fiktiver Betrieb. Demo-Website von VISYBLE ONE, Webdesign für lokale Betriebe in Hamburg.</p>
+      <p>Fiktiver Betrieb: Adresse, Preise und Stimmen sind erfunden. Demo-Website von VISYBLE ONE, Webdesign für lokale Betriebe in Hamburg.</p>
       <nav aria-label="Rechtliches"><a href="https://visybleone.de/impressum">Impressum</a><a href="https://visybleone.de/datenschutz">Datenschutz</a></nav>
     </div>
   </div>
@@ -1110,6 +1103,20 @@ dialog[data-fertig] .dialog__fertig{display:grid}
       qs('[data-dialog-fertig]', dlg).textContent = 'Dein Glas steht um ' + (wahl ? wahl.value : '') + ' am Fenster.';
       dlg.setAttribute('data-fertig', '');
     });
+  })();
+
+  /* ---------- Besen-Schleife ----------
+     Laedt erst kurz vor der Section und pausiert ausserhalb des Bildes.
+     Bei reduzierter Bewegung bleibt das Standbild (poster). */
+  (function () {
+    var v = qs('[data-besen]'); if (!v || REDUCE || !('IntersectionObserver' in window)) { return; }
+    v.muted = true;   // iOS spielt nur stumme Videos von selbst ab
+    new IntersectionObserver(function (e) {
+      if (e[0].isIntersecting) {
+        if (!v.src) { v.src = 'img/besen.mp4'; }
+        var p = v.play(); if (p && p.catch) { p.catch(function () {}); }   // Stromsparmodus: Standbild bleibt
+      } else { v.pause(); }
+    }, { rootMargin: '300px 0px' }).observe(v);
   })();
 })();
 </script>
