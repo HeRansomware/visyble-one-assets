@@ -258,26 +258,26 @@ button.day:active{transform:scale(0.94)}
    KANZLEI – Vertrauen
    ============================================================ */
 .firm-wrapper{padding:clamp(72px,12vh,140px) var(--gutter)}
-.firm-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px clamp(28px,5vw,88px);align-items:stretch}
+.firm-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:40px clamp(28px,4.4vw,88px);align-items:stretch}
 .firm-photo{display:block;width:100%;height:auto;aspect-ratio:4 / 5;object-fit:cover;object-position:50% 30%;border-radius:var(--radius-l);background:var(--band)}
-.firm-text{display:flex;flex-direction:column}
-.firm-text h2{font-size:clamp(2.5rem,5.4vw,5rem)}
-.firm-text p{margin-top:20px;max-width:34rem;font-size:1.25rem;line-height:1.5}
-.firm-facts{list-style:none;padding:0;margin-top:auto;padding-top:40px}   /* sitzt unten auf Höhe der Fotokante */
-.firm-facts li{padding:18px 0;border-top:2px solid var(--signal);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:4px 24px;align-items:baseline;font-family:var(--font-display);font-weight:800;font-stretch:80%;font-size:clamp(1.25rem,1.8vw,1.625rem);line-height:1.2}
-.firm-facts li:last-child{padding-bottom:0}
-.firm-facts span{font-weight:400;font-stretch:100%;font-size:1rem;line-height:1.4;color:var(--ink-soft)}
-/* Stimmen: an welchem Tag der Frist kam der Anruf? 21 Striche, einer davon ist es */
-.voices{margin-top:clamp(56px,10vh,120px)}
-.voices-titel{font-family:var(--font-display);font-weight:700;font-size:1.0625rem;margin-bottom:16px}
-.voice{margin:0;border-top:1px solid var(--rule);padding:clamp(22px,3.4vh,36px) 0;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:14px clamp(28px,5vw,88px);align-items:start}
-.voice-tag{font-family:var(--font-display);font-weight:900;font-stretch:66%;font-size:clamp(2.25rem,3.6vw,3.25rem);line-height:1;color:var(--signal)}
-.voice-tag i{display:flex;gap:4px;margin-top:14px;max-width:320px}
-.voice-tag i b{flex:1;height:14px;border-radius:2px;background:var(--rule)}
+.firm-text{display:flex;flex-direction:column;container-type:inline-size}
+.firm-text > p{margin-top:18px;max-width:38rem}
+.firm-facts{list-style:none;padding:0;margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+.firm-facts li{padding:14px 0;border-top:2px solid var(--signal);font-family:var(--font-display);font-weight:700;line-height:1.3}
+.firm-facts span{display:block;font-weight:400;font-size:0.9375rem;color:var(--ink-soft);margin-top:2px}
+/* Stimmen: Zahl = Tag der Frist, an dem der Anruf kam. Sitzt unten auf Höhe der Fotokante */
+.voices{margin-top:auto;padding-top:clamp(32px,5vh,64px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+.voices-titel{grid-column:1 / -1;font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft)}
+.voice{margin:0}
+.voice-tag{font-family:var(--font-display);color:var(--signal)}
+.voice-zahl{display:flex;align-items:baseline;gap:.5rem;font-weight:700;font-size:1.125rem}
+.voice-zahl b{font-weight:900;font-stretch:62%;letter-spacing:-0.02em;line-height:1;font-size:clamp(7rem,min(27cqi,36cqi - 3.6rem),25rem);font-variant-numeric:tabular-nums}
+.voice-tag i{display:flex;gap:3px;align-items:flex-end;height:24px}
+.voice-tag i b{flex:1;height:10px;border-radius:2px;background:var(--rule);transition:height 160ms var(--ease-out)}
 .voice-tag i b.um{background:var(--ink-soft);opacity:.45}
-.voice-tag i b.an{background:var(--signal);height:26px;margin-top:-12px}
-.voice blockquote{margin:0;font-size:clamp(1.375rem,2.3vw,2rem);line-height:1.3;text-wrap:balance}
-.voice figcaption{margin-top:12px;font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft)}
+.voice-tag i b.an{background:var(--signal);height:24px}
+.voice blockquote{margin:16px 0 0;font-size:clamp(1.0625rem,1.75cqi,1.5rem);line-height:1.45;text-wrap:pretty}
+.voice figcaption{margin-top:8px;font-family:var(--font-display);font-size:0.9375rem;color:var(--ink-soft)}
 
 /* ============================================================
    KONTAKT – gelbe Fläche
@@ -380,6 +380,7 @@ button.day:active{transform:scale(0.94)}
    RESPONSIVE
    ============================================================ */
 @media (min-width: 1001px){
+  .firm-text h2{font-size:clamp(3rem,8cqi,6.75rem)}
   .hero-grid{padding-top:clamp(16px,2.6vh,40px);padding-bottom:clamp(20px,3.4vh,56px)}
   .calc{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(20px,2.4vw,36px);padding:clamp(18px,2.8vh,32px) clamp(22px,2.2vw,34px)}
   .calc-date-wrap input{padding:0 44px 0 14px}
@@ -414,7 +415,6 @@ button.day:active{transform:scale(0.94)}
   .sev-wrapper,.contact-wrapper{grid-template-columns:minmax(0,1fr)}
   .firm-grid{grid-template-columns:minmax(0,1fr)}
   .firm-photo{aspect-ratio:4 / 3;object-position:50% 40%}   /* mobil quer zuschneiden: Gesicht und Hände statt Decke */
-  .firm-facts{margin-top:28px;padding-top:0}
   .footer-meta{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width: 760px){
@@ -445,12 +445,19 @@ button.day:active{transform:scale(0.94)}
   .steps-wrapper,.costs-wrapper,.sev-wrapper,.firm-wrapper,.contact-wrapper{padding-top:64px;padding-bottom:64px}
   .faq-wrapper{padding-top:64px}
   .step{padding-bottom:32px}
-  .voices{margin-top:40px}
 }
 @media (max-width: 760px){
-  .firm-facts li{grid-template-columns:minmax(0,1fr)}
-  .voice{grid-template-columns:minmax(0,1fr);gap:18px}
-  .firm-text p{font-size:1.125rem}
+  .firm-facts{grid-template-columns:minmax(0,1fr)}
+  /* Handy: Zahl links, Zitat rechts, Fristleiste über die volle Breite */
+  .voices{grid-template-columns:minmax(0,1fr);gap:32px}
+  .voices-titel{margin-bottom:-16px}
+  .voice{display:grid;grid-template-columns:7.75rem minmax(0,1fr);column-gap:16px;align-items:center}
+  .voice-tag{display:contents}
+  .voice-zahl{grid-column:1;grid-row:1;flex-direction:column;gap:0;align-items:flex-start;line-height:1.1}
+  .voice-zahl b{font-size:7.5rem;line-height:.95}
+  .voice > div:last-child{grid-column:2;grid-row:1}
+  .voice blockquote{margin-top:0}
+  .voice-tag i{grid-column:1 / -1;grid-row:2;margin-top:12px}
 }
 @media (max-width: 420px){
   /* Kästchen zu schmal für „Zugang“: Rahmen + Legende reichen */
@@ -649,28 +656,28 @@ button.day:active{transform:scale(0.94)}
         <li>Rückruf am selben Werktag<span>Bei laufender Frist in zwei Stunden</span></li>
         <li>Zehn Minuten zum Arbeitsgericht<span>Rund 300 Verfahren im Jahr</span></li>
       </ul>
-    </div>
-  </div>
   <div class="voices">
     <p class="voices-titel">An welchem Tag der Frist der Anruf kam</p>
     <figure class="voice">
-      <div class="voice-tag">Tag 18<i aria-hidden="true"><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="an"></b><b></b><b></b><b></b></i></div>
+      <div class="voice-tag"><span class="voice-zahl" role="img" aria-label="Tag 18"><span aria-hidden="true">Tag</span><b data-tag="18" aria-hidden="true">18</b></span><i aria-hidden="true"><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="an"></b><b></b><b></b><b></b></i></div>
       <div>
       <blockquote>„Freitag angerufen, Montag war die Klage beim Gericht.“</blockquote>
       <figcaption>Marco T., Lagerlogistik</figcaption></div>
     </figure>
     <figure class="voice">
-      <div class="voice-tag">Tag 6<i aria-hidden="true"><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="an"></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></div>
+      <div class="voice-tag"><span class="voice-zahl" role="img" aria-label="Tag 6"><span aria-hidden="true">Tag</span><b data-tag="6" aria-hidden="true">6</b></span><i aria-hidden="true"><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="um"></b><b class="an"></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></div>
       <div>
       <blockquote>„Kosten und Chancen vorher klar. Beides hat gestimmt.“</blockquote>
       <figcaption>Sabine K., Pflege</figcaption></div>
     </figure>
     <figure class="voice">
-      <div class="voice-tag">Tag 1<i aria-hidden="true"><b class="an"></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></div>
+      <div class="voice-tag"><span class="voice-zahl" role="img" aria-label="Tag 1"><span aria-hidden="true">Tag</span><b data-tag="1" aria-hidden="true">1</b></span><i aria-hidden="true"><b class="an"></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></div>
       <div>
       <blockquote>„Fast hätte ich den Aufhebungsvertrag unterschrieben. Gut, dass ich vorher angerufen habe.“</blockquote>
       <figcaption>Aylin D., Einzelhandel</figcaption></div>
     </figure>
+  </div>
+    </div>
   </div>
 </section>
 
@@ -997,6 +1004,32 @@ button.day:active{transform:scale(0.94)}
   }, { passive: true });
   window.addEventListener('resize', updateSteps);
   updateSteps();
+
+  /* ============================================================
+     STIMMEN – Tag zählt hoch, die Marke läuft auf der Leiste mit.
+     Bei jedem erneuten Reinscrollen wieder von vorn.
+     ============================================================ */
+  const tagEls = [...document.querySelectorAll('[data-tag]')].map(b => ({ b, ziel: +b.dataset.tag, striche: [...b.closest('.voice').querySelectorAll('i b')], raf: 0 }));
+  function zeigeTag(t, n){
+    t.b.textContent = n;
+    t.striche.forEach((x, i) => { x.className = i + 1 === n ? 'an' : i + 1 < n ? 'um' : ''; });
+  }
+  if ('IntersectionObserver' in window && !reduced.matches){
+    const io = new IntersectionObserver(list => list.forEach(en => {
+      const t = tagEls.find(x => x.b === en.target);
+      if (!en.isIntersecting){ cancelAnimationFrame(t.raf); zeigeTag(t, 0); return; }      // draußen: zurücksetzen
+      if (en.intersectionRatio < 0.5) return;
+      cancelAnimationFrame(t.raf);
+      const start = performance.now(), dur = 500 + t.ziel * 55;                             // mehr Tage zählen länger
+      const step = now => {
+        const p = clamp((now - start) / dur, 0, 1);
+        zeigeTag(t, Math.round(t.ziel * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) t.raf = requestAnimationFrame(step);
+      };
+      t.raf = requestAnimationFrame(step);
+    }), { threshold: [0, 0.5] });
+    tagEls.forEach(t => io.observe(t.b));
+  }
 
   /* ============================================================
      ABFINDUNG – Faustformel: 0,5 × Bruttomonatsgehalt × Jahre
