@@ -184,6 +184,18 @@
 <header class="hero" id="hero" aria-label="Leistungen von Kaltwarm">
   <h1 class="vh">Kaltwarm – Sanitär und Heizung in Hamburg-Winterhude</h1>
   <!-- Ebenen baut das Script aus BEREICHE -->
+  <!-- Fallback ohne JavaScript: sonst bleibt der Hero leer -->
+  <noscript>
+    <style>#kette, #griff { display:none; } .ohne-js .nav .tel { white-space:nowrap; width:auto; margin-right:0; }</style>
+    <div class="ohne-js" style="--t:#3b0f16; --f:#eab0a8; color:var(--t)">
+      <div class="nav"><span class="brand">Kaltwarm</span><a class="tel" href="tel:+4940000000">040 000 00 00</a></div>
+      <div class="text">
+        <h2>Ihr neues Bad in zehn Tagen.</h2>
+        <p>Planung, Installation, Fliesen. Ein Ansprechpartner und ein Festpreis, der hält.</p>
+        <a class="btn" href="tel:+4940000000">Jetzt anrufen</a>
+      </div>
+    </div>
+  </noscript>
   <canvas id="kette" aria-hidden="true"></canvas>
   <button id="griff" aria-label="Stöpsel: zur nächsten Leistung schwingen. Pfeil nach unten springt zur nächsten Sektion."></button>
 </header>

@@ -482,6 +482,14 @@ button.day:active{transform:scale(0.94)}
   .steps-line-fill{transform:none}
 }
 </style>
+<!-- Ohne JavaScript: mobiles Menü fest einblenden, Burger ausblenden -->
+<noscript><style>
+@media (max-width:1000px){
+  .nav-bar > nav{position:static;width:100%;margin-top:12px;opacity:1;visibility:visible;transform:none}
+  .nav-bar{flex-direction:column;align-items:stretch;height:auto;padding-top:12px}
+  .nav-bar > button{display:none}
+}
+</style></noscript>
 </head>
 <body>
 <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
