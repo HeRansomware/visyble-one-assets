@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matcha · Demo</title>
+<meta name="robots" content="noindex, nofollow">   <!-- fiktiver Betrieb: nicht in Google -->
+<style>
+/* Fonts lokal (keine Verbindung zu Google) */
+@font-face{font-family:"Archivo";font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Cormorant Garamond";font-weight:500 700;font-display:swap;src:url(fonts/cormorant-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Archivo";font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Cormorant Garamond";font-weight:500 700;font-display:swap;src:url(fonts/cormorant-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF}
+/* =====================================================================
+   MATCHA – Matcha-Bar mit Abholfenster, Hammerbrook (fiktiv)
+   Demo von VISYBLE ONE. Layout-Idee: Die Seite ist das Glas –
+   oben Matcha, in der Mitte Milch, unten Frucht. Ein Glas bleibt sticky
+   und reagiert auf Auswahl, Zeiger und Scroll.
+   ===================================================================== */
+:root{
+  color-scheme: light;
+  /* Farben = Zutaten */
+  --matcha-hell:#FAF5EC;   /* Bühne oben */
+  --matcha:#A1B1A6;        /* Band, Akzent */
+  --matcha-tief:#657D70;
+  --milch:#FAF5EC;         /* mittlere Zone */
+  --hafer:#E8DFD0;
+  --erdbeer:#FBE0E6;       /* untere Zone */
+  --frucht:#F6ADBD;        /* Bodensatz / Footer */
+  --tinte:#445B4F;         /* Text: dunkles Moos statt Schwarz */
+  --tinte-weich:#55695E;
+  --linie:rgba(68,91,79,.16);
+  /* Typo: eine Familie, zwei Breiten */
+  --font:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --serif:"Cormorant Garamond","Cormorant",Garamond,"Times New Roman",serif;
+  --rose:#EE8A96;           /* Wortmarke */
+  /* Motion-Tokens (global einheitlich) */
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --nav-h:64px;
+  --rand:clamp(16px,4vw,56px);
+  /* z-Skala */
+  --z-glas:2; --z-nav:20; --z-leiste:30;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--milch);color:var(--tinte);
+  font-family:var(--font);font-stretch:100%;font-size:1.0625rem;line-height:1.55;
+  padding-top:var(--nav-h);overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+img,svg,canvas{max-width:100%;display:block}
+a{color:inherit}
+p{margin:0;text-wrap:pretty}
+h1,h2,h3{margin:0;text-wrap:balance}
+:focus-visible{outline:3px solid var(--tinte);outline-offset:3px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Display-Schrift: schmal, schwer, Versalien – Werkstor-Schild in Pastell */
+.display{
+  font-family:var(--serif);font-weight:600;text-transform:uppercase;
+  line-height:.95;letter-spacing:.02em;
+}
+.h2{font-size:clamp(2.5rem,5.6vw,4.75rem)}
+.zahl{font-variant-numeric:tabular-nums}
+.weich{color:var(--tinte-weich)}
+.huelle{max-width:1360px;margin-inline:auto;padding-inline:var(--rand)}
+
+/* ---------- Buttons ---------- */
+.knopf{
+  display:inline-flex;align-items:center;justify-content:center;gap:.32em;
+  min-height:52px;padding:0 1.6em;border:0;border-radius:999px;cursor:pointer;
+  background:var(--tinte);color:var(--milch);
+  font:600 1.0625rem/1 var(--font);text-decoration:none;white-space:nowrap;
+  transition:transform 160ms var(--ease-out),background-color 200ms ease;
+  touch-action:manipulation;
+}
+.knopf:active{transform:scale(.97)}
+.knopf--leise{background:transparent;color:var(--tinte);box-shadow:inset 0 0 0 1.5px var(--tinte)}
+@media (hover:hover) and (pointer:fine){
+  .knopf:hover{background:#364A40}
+  .knopf--leise:hover{background:rgba(68,91,79,.07)}
+}
+
+/* ---------- Navigation (einziger Glas-Effekt der Seite) ---------- */
+.nav{
+  position:fixed;inset:0 0 auto 0;height:var(--nav-h);z-index:var(--z-nav);
+  background:rgba(250,245,236,.72);
+  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
+  border-bottom:1px solid var(--linie);
+}
+.nav__innen{height:100%;display:flex;align-items:center;gap:clamp(12px,2.4vw,32px)}
+.marke{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:600;font-size:1.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--rose)}
+.nav__links{display:flex;gap:clamp(12px,2vw,28px);margin-left:auto;font-weight:500;font-size:.98rem}
+.nav__links a{text-decoration:none;padding:10px 2px;background:linear-gradient(currentColor,currentColor) 0 78%/0 1.5px no-repeat;transition:background-size 220ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.nav__links a:hover{background-size:100% 1.5px}}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;font-weight:500;white-space:nowrap}
+.status__punkt{width:9px;height:9px;border-radius:50%;background:var(--matcha-tief);box-shadow:0 0 0 3px rgba(101,125,112,.25)}
+.status[data-offen="nein"] .status__punkt{background:var(--frucht);box-shadow:0 0 0 3px rgba(246,173,189,.35)}
+.nav .knopf{min-height:42px;font-size:.98rem;padding:0 1.25em}
+@media (max-width:1080px){.nav .status{display:none}}
+@media (max-width:760px){.nav__links{display:none}.nav .knopf{margin-left:auto}}
+
+/* =====================================================================
+   HERO: Scroll-Film (Bildsequenz auf Canvas, per CSS sticky gehalten)
+   links Headline in Etappen + SEO-Text, rechts Kurzinfos
+   ===================================================================== */
+.film{height:420svh;position:relative;background:var(--milch)}
+.film__buehne{position:sticky;top:var(--nav-h);height:calc(100svh - var(--nav-h));min-height:520px;overflow:hidden}
+.film canvas{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);height:86%;aspect-ratio:1280/1080}
+/* weiche Kanten, damit keine Bildbox sichtbar wird */
+@media (min-width:901px){.film canvas{
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 96%,transparent),linear-gradient(transparent,#000 8%,#000 90%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 12%,#000 96%,transparent),linear-gradient(transparent,#000 8%,#000 90%,transparent);
+  mask-composite:intersect}}
+.film__links,.film__rechts{position:absolute;z-index:1}
+.film__links{left:var(--rand);top:50%;transform:translateY(-50%);width:min(34vw,540px);display:grid;gap:26px}
+.film__h1{font-size:clamp(2.4rem,4.1vw,4.8rem);display:grid;perspective:900px}
+.film__h1 span{display:block;grid-area:1/1;transform-origin:50% 50%;backface-visibility:hidden;color:var(--tinte)}
+.film__h1 span:nth-child(1){color:var(--rose)}
+.film__h1 span:nth-child(2){color:var(--matcha-tief)}
+/* neuer Titel kippt herein (mit kurzem Versatz), alter wird hart weggeschnitten */
+.film__h1 span[data-da]{transition:transform .7s var(--ease-out) .1s,opacity .5s ease .1s}
+.film__h1 span:not([data-da]){opacity:0;transform:rotateX(-92deg);transition:opacity .1s linear,transform 0s linear .1s}
+/* Wort-Reveal des SEO-Texts */
+.wort-r{display:inline-block;transition:opacity .35s ease,transform .45s var(--ease-out),filter .35s ease}
+.js .wort-r:not([data-da]){opacity:0;transform:translateY(.3em);filter:blur(4px)}
+.film__seo{font-size:.98rem;color:var(--tinte-weich);max-width:30em}
+.film__rechts{right:var(--rand);bottom:clamp(32px,8vh,88px);width:215px;margin:0;padding:0;list-style:none;font-size:.95rem}
+.film__rechts li{padding:12px 0;border-top:1px solid var(--linie)}
+.film__rechts b{display:block;font-weight:600}
+.film__rechts a{text-underline-offset:3px}
+@media (max-width:900px){
+  .film{height:360svh}
+  .film__links{top:auto;bottom:88px;transform:none;width:auto;right:var(--rand);gap:12px}
+  .film canvas{left:0;bottom:auto;top:0;transform:none;width:100%;aspect-ratio:auto;height:52%;-webkit-mask-image:linear-gradient(#000 76%,transparent);mask-image:linear-gradient(#000 76%,transparent)}
+  .film__h1{font-size:clamp(2.2rem,10.5vw,3.6rem);gap:0}
+  .film__seo{font-size:.9rem;line-height:1.45}
+  .film__rechts{left:var(--rand);right:var(--rand);bottom:auto;top:10px;width:auto;display:flex;justify-content:space-between;font-size:.82rem}
+  .film__rechts li{border:0;padding:0}
+  .film__rechts li.nur-breit{display:none}
+}
+@media (max-width:900px) and (max-height:700px){.film__seo{display:none}}
+
+/* =====================================================================
+   ZUSAMMENSTELLEN: Konfigurator links, gezeichnetes Glas sticky rechts
+   ===================================================================== */
+.buehne{background:var(--matcha-hell);position:relative;padding:clamp(20px,4vw,48px) 0 clamp(110px,12vw,170px)}
+.buehne__raster{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:clamp(24px,4vw,72px)}
+.waehlen{display:contents}
+.glasplatz{
+  grid-column:2;grid-row:1 / span 2;align-self:start;
+  position:sticky;top:calc(var(--nav-h) + 12px);
+  height:min(calc(100svh - var(--nav-h) - 24px),660px);min-height:420px;
+}
+.glasplatz canvas{width:100%;height:100%}
+.abschluss{grid-column:1;grid-row:2;margin-top:28px}
+.bau{grid-column:1;grid-row:1;padding:clamp(24px,4vw,56px) 0 0;display:grid;gap:28px}
+.bau__kopf{display:grid;gap:12px;max-width:34em}
+.wahl{border:0;margin:0;padding:0;display:grid;grid-template-columns:8.5em 1fr;align-items:center;gap:10px 16px;padding-block:16px;border-top:1px solid var(--linie)}
+.wahl legend{float:left;padding:0;font-weight:700;font-size:1.05rem;grid-column:1}
+.wahl legend span{display:block;font-weight:400;font-size:.92rem;color:var(--tinte-weich)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;grid-column:2}
+.chip{position:relative;cursor:pointer}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{
+  display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 16px 0 12px;border-radius:999px;
+  box-shadow:inset 0 0 0 1.5px rgba(68,91,79,.3);font-weight:500;background:rgba(250,245,236,.5);
+  transition:background-color 180ms ease,color 180ms ease,box-shadow 180ms ease,transform 160ms var(--ease-out);
+}
+.chip i{width:18px;height:18px;border-radius:50%;background:var(--f);box-shadow:inset 0 0 0 1.5px rgba(68,91,79,.35)}
+.chip em{font-style:normal;font-size:.86rem;opacity:.75}
+.chip input:checked + span{background:var(--tinte);color:var(--milch);box-shadow:inset 0 0 0 1.5px var(--tinte)}
+.chip input:checked + span i{box-shadow:inset 0 0 0 1.5px rgba(250,245,236,.8)}
+.chip input:focus-visible + span{outline:3px solid var(--tinte);outline-offset:3px}
+.chip:active span{transform:scale(.97)}
+@media (max-width:560px){.wahl{grid-template-columns:1fr}.chips{grid-column:1}}
+
+/* Schichtzettel = Etikett, das später am Glas klebt */
+.abschluss{display:flex;flex-wrap:wrap;align-items:flex-end;gap:24px 36px;padding-top:8px}
+.zettel{
+  width:min(100%,300px);background:var(--milch);padding:20px 20px 16px;transform:rotate(-1.4deg);
+  box-shadow:0 1px 0 rgba(68,91,79,.12),0 14px 30px -18px rgba(68,91,79,.45);
+  -webkit-mask:radial-gradient(circle 5px at 8px 0,transparent 98%,#000) -8px 0/16px 100%;
+          mask:radial-gradient(circle 5px at 8px 0,transparent 98%,#000) -8px 0/16px 100%;
+}
+.zettel h3{font-family:var(--serif);font-weight:600;text-transform:uppercase;font-size:1.5rem;line-height:1;margin-bottom:10px}
+.zettel dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.98rem}
+.zettel dt{color:var(--tinte-weich)}
+.zettel dd{margin:0;font-weight:600;text-align:right;transition:filter 180ms ease,opacity 180ms ease}
+.zettel dd.wechsel{filter:blur(3px);opacity:.4}
+.zettel__summe{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1.5px dashed rgba(68,91,79,.35);font-weight:500}
+.zettel__summe b{font-family:var(--serif);font-weight:600;font-size:2.1rem;line-height:1}
+.abschluss__handeln{display:grid;gap:10px;justify-items:start}
+.abschluss__handeln p{font-size:.94rem}
+
+/* ---------- flüssige Zonengrenzen (driftende Wellen) ---------- */
+.kante{position:absolute;left:0;right:0;bottom:-1px;height:clamp(54px,8vw,110px);overflow:hidden;pointer-events:none}
+.kante svg{position:absolute;left:0;bottom:0;width:200%;height:100%;max-width:none;animation:drift 22s linear infinite}
+.kante svg + svg{animation-duration:34s;animation-direction:reverse;opacity:.55}
+@keyframes drift{to{transform:translateX(-50%)}}
+
+/* =====================================================================
+   KARTE (Zone Milch) – Referenz: Stripe (Detailtiefe in Listen, Rhythmus)
+   ===================================================================== */
+.zone{position:relative}
+.karte{background:var(--milch);padding:clamp(56px,8vw,110px) 0 clamp(24px,4vw,56px)}
+.karte__kopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 40px;margin-bottom:clamp(28px,4vw,56px)}
+.karte__rahmen{font-size:1.02rem;text-align:right}
+.karte__raster{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(32px,5vw,88px)}
+.karte__spalte{display:grid;gap:clamp(32px,4vw,52px);align-content:start}
+.gruppe h3{font-family:var(--serif);font-weight:600;text-transform:uppercase;font-size:1.75rem;line-height:1;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--tinte)}
+.gruppe h3 small{font:500 .92rem/1.2 var(--font);font-stretch:100%;text-transform:none;color:var(--tinte-weich)}
+.posten{list-style:none;margin:0;padding:0}
+.posten li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 16px;padding:15px 0;border-bottom:1px solid var(--linie)}
+.posten strong{font-weight:600;font-size:1.12rem}
+.posten span.notiz{display:block;font-size:.94rem;color:var(--tinte-weich)}
+.posten .preis{font-weight:600;font-size:1.12rem}
+.posten--ohne li{grid-template-columns:1fr auto}
+/* Schicht-Code: Mini-Glas je Getränk, öffnet sich beim Hover */
+.code{width:16px;height:38px;border-radius:3px 3px 7px 7px;overflow:hidden;display:grid;grid-template-rows:34fr 40fr 26fr;box-shadow:0 0 0 1.5px var(--tinte);transition:width 260ms var(--ease-out)}
+.code i:nth-child(1){background:var(--o)}
+.code i:nth-child(2){background:var(--m)}
+.code i:nth-child(3){background:var(--u)}
+@media (hover:hover) and (pointer:fine){.posten li:hover .code{width:34px}}
+.karte__eigen{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+@media (max-width:860px){.karte__raster{grid-template-columns:1fr}.karte__rahmen{text-align:left}}
+
+/* =====================================================================
+   ABLAUF (Zone Hafer) – Referenz: Linear (Präzision, Live-Daten)
+   ===================================================================== */
+.ablauf{background:var(--hafer);padding:clamp(40px,6vw,90px) 0 clamp(64px,8vw,120px)}
+.ablauf__raster{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:start}
+.ablauf__kopf{display:grid;gap:14px;max-width:32em;margin-bottom:clamp(28px,4vw,48px)}
+.schritte{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--tinte)}
+.schritte li{padding:18px 20px 0 0;display:grid;gap:8px;align-content:start;position:relative}
+.schritte li + li{padding-left:20px;border-left:1px solid var(--linie)}
+.schritte time{font-family:var(--serif);font-weight:600;font-size:clamp(2.6rem,4.6vw,4rem);line-height:.9}
+.schritte b{font-size:1.12rem;font-weight:700}
+.schritte p{font-size:.98rem;color:var(--tinte-weich)}
+.ablauf__hinweis{margin-top:22px;font-size:.96rem}
+@media (max-width:640px){.schritte{grid-template-columns:1fr;border-top:0}.schritte li,.schritte li + li{padding:16px 0;border-left:0;border-top:2px solid var(--tinte);grid-template-columns:5.4em 1fr;column-gap:16px}.schritte time{grid-row:span 2;font-size:2.6rem}}
+
+/* Stempelkarte */
+.stempelkarte{background:var(--erdbeer);padding:24px 24px 22px;border-radius:14px 14px 14px 2px;transform:rotate(1.6deg);box-shadow:0 22px 40px -26px rgba(68,91,79,.5);display:grid;gap:16px}
+.stempelkarte h3{font-family:var(--serif);font-weight:600;text-transform:uppercase;font-size:1.9rem;line-height:.95}
+.stempel{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.stempel span{aspect-ratio:1;border-radius:50%;border:1.5px dashed rgba(68,91,79,.45);display:grid;place-items:center;font-weight:700;font-size:.9rem;color:rgba(68,91,79,.55)}
+.stempel span.voll{border:0;background:none}
+.stempel svg{width:100%;height:100%}
+.stempelkarte p{font-size:.96rem}
+/* Wortspiel auf der Stempelkarte */
+.stempelkarte .wortspiel{font-size:2.1rem;line-height:.95}
+@media (max-width:860px){.ablauf__raster{grid-template-columns:1fr}.stempelkarte{max-width:380px}}
+
+/* =====================================================================
+   HERKUNFT + STIMMEN (Zone Hafer → Erdbeer)
+   ===================================================================== */
+.herkunft{background:var(--hafer);padding:0 0 clamp(110px,12vw,180px)}
+.herkunft__raster{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(14px,2vw,28px);align-items:end}
+.foto{position:relative;margin:0;background:
+    repeating-linear-gradient(135deg,rgba(68,91,79,.05) 0 2px,transparent 2px 14px),var(--ton,#FAF5EC);
+  border-radius:4px;overflow:hidden;display:flex;align-items:flex-end;min-height:220px}
+.foto figcaption{margin:14px;padding:10px 12px;background:rgba(250,245,236,.86);font-size:.88rem;line-height:1.35;max-width:26em;border-radius:3px}
+.foto figcaption b{display:block;font-weight:700}
+.foto--a{grid-column:1 / span 5;aspect-ratio:4/5;--ton:#C5CEC8}
+.foto--b{grid-column:6 / span 4;aspect-ratio:1;--ton:#F8C5D0}
+.foto--c{grid-column:10 / span 3;aspect-ratio:3/4;--ton:#D4C8B5;align-self:start}
+.herkunft__text{grid-column:6 / span 7;display:grid;gap:16px;padding-bottom:clamp(8px,2vw,28px);align-self:start;grid-row:1}
+.herkunft__text p{max-width:34em}
+.foto--a{grid-row:1 / span 2}
+.foto--b,.foto--c{grid-row:2}
+.charge{display:inline-grid;grid-template-columns:auto auto;gap:2px 18px;font-size:.96rem;padding:12px 16px;border:1.5px solid var(--tinte);border-radius:3px;justify-self:start}
+.charge dt{color:var(--tinte-weich)}.charge dd{margin:0;font-weight:600}
+.stimmen{margin-top:clamp(48px,7vw,100px);display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:clamp(20px,3vw,44px);align-items:start}
+.stimme{margin:0;display:grid;gap:12px}
+.stimme blockquote{margin:0;font-size:1.06rem}
+.stimme:first-child blockquote{font-family:var(--serif);font-weight:600;font-size:clamp(1.7rem,3vw,2.5rem);line-height:1.02;text-transform:uppercase}
+.stimme figcaption{font-size:.9rem;color:var(--tinte-weich)}
+.platzhalter{display:inline-block;font-size:.78rem;font-weight:600;padding:3px 8px;border:1px dashed rgba(68,91,79,.5);border-radius:3px;justify-self:start}
+@media (max-width:860px){
+  .herkunft__raster{grid-template-columns:repeat(6,1fr)}
+  .herkunft__text{grid-column:1 / -1;grid-row:auto}
+  .foto--a{grid-column:1 / -1;grid-row:auto;aspect-ratio:4/3}
+  .foto--b,.foto--c{grid-column:1 / -1;grid-row:auto;aspect-ratio:3/2;min-height:0}
+  .stimmen{grid-template-columns:1fr}
+}
+
+/* =====================================================================
+   SCHICHTPLAN + STANDORT (Zone Erdbeer)
+   ===================================================================== */
+.plan{background:var(--erdbeer);padding:clamp(30px,5vw,70px) 0 clamp(110px,12vw,180px)}
+.plan__raster{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:start}
+.plan__kopf{display:grid;gap:12px;margin-bottom:28px}
+.tage{display:grid;gap:8px;position:relative}
+.tag{display:grid;grid-template-columns:2.4em 1fr;align-items:center;gap:12px;font-weight:600}
+.tag__bahn{position:relative;height:34px;background:rgba(250,245,236,.45);border-radius:4px}
+.tag__bahn i{position:absolute;top:0;bottom:0;left:calc((var(--a) - 6) / 14 * 100%);width:calc((var(--b) - var(--a)) / 14 * 100%);background:var(--c);display:flex;align-items:center;padding-left:8px;font-style:normal;font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;box-shadow:inset -1.5px 0 0 var(--erdbeer)}
+.tag__bahn i:first-child{border-radius:4px 0 0 4px}.tag__bahn i:last-of-type{border-radius:0 4px 4px 0}
+.tag__bahn .zu{position:absolute;inset:0;display:flex;align-items:center;padding-left:10px;font-size:.86rem;font-weight:500;color:var(--tinte-weich)}
+.tag[data-heute] > span{background:var(--tinte);color:var(--milch);border-radius:4px;text-align:center;padding:4px 0}
+.tag__jetzt{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--tinte);left:var(--x);border-radius:2px}
+.tag__jetzt::after{content:"jetzt";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:.72rem;font-weight:700;background:var(--tinte);color:var(--milch);padding:1px 6px;border-radius:3px}
+.achse{display:grid;grid-template-columns:2.4em 1fr;gap:12px;margin-top:6px;font-size:.8rem;color:var(--tinte-weich)}
+.achse div{position:relative;height:1.4em}
+.achse > span:first-child{position:static} /* haelt die erste Grid-Spalte frei */
+.achse span{position:absolute;left:calc((var(--h) - 6) / 14 * 100%);transform:translateX(-50%)}
+.plan__zeiten{margin-top:20px;font-size:.98rem}
+.ort{display:grid;gap:18px}
+.ort__karte{background:var(--milch);border-radius:4px;overflow:hidden}
+.ort__karte svg{width:100%;height:auto}
+.ort address{font-style:normal;font-size:1.08rem;display:grid;gap:2px}
+.ort address b{font-size:1.25rem}
+.ort__handeln{display:flex;flex-wrap:wrap;gap:12px}
+@media (max-width:860px){.plan__raster{grid-template-columns:1fr}}
+
+/* =====================================================================
+   FUSS (Bodensatz)
+   ===================================================================== */
+.fuss{background:var(--frucht);padding:clamp(20px,4vw,48px) 0 110px}
+.fuss__wort{font-size:clamp(4.2rem,21vw,19rem);letter-spacing:.04em;line-height:.85;margin:0 0 clamp(24px,4vw,48px) -.03em;white-space:nowrap}
+.fuss__raster{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 48px;font-size:.96rem;border-top:2px solid var(--tinte);padding-top:18px}
+.fuss__raster p{max-width:30em}
+.fuss__raster nav{display:flex;gap:20px}
+
+/* Mobile-Sticky-CTA */
+.leiste{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-leiste);display:none;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(250,245,236,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--linie)}
+.leiste .knopf{flex:1;min-height:50px}
+.leiste .knopf--leise{flex:0 0 auto}
+
+/* Bestell-Dialog */
+dialog{border:0;padding:0;border-radius:14px 14px 14px 2px;background:var(--milch);color:var(--tinte);width:min(92vw,440px);box-shadow:0 40px 80px -30px rgba(68,91,79,.6)}
+dialog::backdrop{background:rgba(68,91,79,.5)}
+dialog[open]{animation:auf 260ms var(--ease-out)}
+@keyframes auf{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.dialog{padding:26px 24px 22px;display:grid;gap:16px}
+.dialog h2{font-size:2.3rem}
+.dialog__zu{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;font:500 1.5rem/1 var(--font);cursor:pointer;border-radius:50%;color:var(--tinte)}
+.dialog .chips{grid-column:auto}
+.dialog__fertig{display:none;gap:12px}
+dialog[data-fertig] .dialog__form{display:none}
+dialog[data-fertig] .dialog__fertig{display:grid}
+.dialog small{font-size:.86rem;color:var(--tinte-weich)}
+
+/* ---------- Mobile ---------- */
+@media (max-width:900px){
+  .buehne__raster{display:block}
+  .waehlen{display:block}
+  .abschluss{margin-top:20px}
+  .glasplatz{top:var(--nav-h);height:36svh;min-height:240px;max-height:360px;z-index:var(--z-glas);background:linear-gradient(var(--matcha-hell) 88%,rgba(250,245,236,0));margin-inline:calc(var(--rand) * -1)}
+  .leiste{display:flex}
+}
+
+/* ---------- Reduced Motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .kante svg{animation:none}
+  dialog[open]{animation:none}
+  .knopf,.chip span,.code{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<header class="nav">
+  <div class="huelle nav__innen">
+    <a class="marke" href="#top" aria-label="Matcha, zum Seitenanfang">
+      Matcha
+    </a>
+    <nav class="nav__links" aria-label="Hauptnavigation">
+      <a href="#karte">Karte</a>
+      <a href="#ablauf">Abholen</a>
+      <a href="#schichtplan">Schichtplan</a>
+      <a href="#standort">Standort</a>
+    </nav>
+    <span class="status" data-status data-offen="ja"><span class="status__punkt"></span><span data-status-text>Mo bis Fr 7 bis 18 Uhr</span></span>
+    <button class="knopf" type="button" data-bestellen>Vorbestellen</button>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============ HERO: SCROLL-FILM ============ -->
+<section class="film" aria-label="Iced Strawberry Matcha Latte, Schicht für Schicht">
+  <div class="film__buehne">
+    <canvas id="film" role="img" aria-label="Ein Glas füllt sich beim Scrollen: Erdbeere, Eis, Milch, Matcha und Schaum."></canvas>
+    <div class="film__links">
+      <h1 class="film__h1 display">
+        <span data-ab="0" data-da>Frisch geschlagener Matcha.</span>
+        <span data-ab="48">Bestellt vom Schreibtisch.</span>
+        <span data-ab="90">In 4 Minuten am Fenster.</span>
+      </h1>
+      <p class="film__seo">Matcha-Bar in Hamburg-Hammerbrook: Iced Strawberry Matcha Latte, frisch geschlagener Matcha und Hafermilch. Online vorbestellen und am Abholfenster mitnehmen.</p>
+    </div>
+    <ul class="film__rechts">
+      <li><a href="#karte">Zur Karte</a></li>
+      <li><a href="tel:+4940000000">040 000 00 00</a></li>
+      <li class="nur-breit"><b>Mo bis Fr 7 bis 18 Uhr</b>Sa 9 bis 16 Uhr</li>
+      <li class="nur-breit"><span class="zahl" data-jetzt>Fertig in 4 Minuten</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="karte zone" id="karte">
+  <div class="huelle">
+    <div class="karte__kopf">
+      <h2 class="display h2">Die Karte</h2>
+      <p class="karte__rahmen">Getränke 4,20 bis 6,90 €<br>Kleinigkeiten 2,60 bis 3,80 €</p>
+    </div>
+    <div class="karte__raster">
+      <div class="karte__spalte">
+        <div class="gruppe">
+          <h3>Geschichtet <small>kalt, 0,4 l, drei Schichten</small></h3>
+          <ul class="posten">
+            <li><span class="code" style="--o:#A9BF6E;--m:#F1E6D0;--u:#EBA3A3" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>Erdbeer-Matcha</strong><span class="notiz">Erdbeermark, Hafer, Matcha. Unser Meistbestellter.</span></div><span class="preis zahl">5,90 €</span></li>
+            <li><span class="code" style="--o:#B58B63;--m:#F5F1E6;--u:#F3CB7F" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>Mango-Hojicha</strong><span class="notiz">Mango, Kokos, gerösteter Grüntee. Wenig Koffein.</span></div><span class="preis zahl">6,60 €</span></li>
+            <li><span class="code" style="--o:#A9BF6E;--m:#FCFAF4;--u:#B7A8D4" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>Blaubeer-Matcha</strong><span class="notiz">Blaubeerkompott, Vollmilch, Matcha.</span></div><span class="preis zahl">5,90 €</span></li>
+            <li><span class="code" style="--o:#B58B63;--m:#F1E6D0;--u:#9A958C" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>Sesam-Hojicha</strong><span class="notiz">Schwarze Sesampaste, Hafer, Hojicha. Nussig, kaum süß.</span></div><span class="preis zahl">6,40 €</span></li>
+            <li><span class="code" style="--o:#8BA552;--m:#F5F1E6;--u:#9A958C" aria-hidden="true"><i></i><i></i><i></i></span><div><strong>Die volle Schicht</strong><span class="notiz">Sesam, Kokos, doppelter Matcha. Für lange Tage.</span></div><span class="preis zahl">6,90 €</span></li>
+          </ul>
+          <div class="karte__eigen">
+            <a class="knopf knopf--leise" href="#bauen">Eigene Schicht bauen</a>
+            <span class="weich">ab 5,90 €</span>
+          </div>
+        </div>
+      </div>
+      <div class="karte__spalte">
+        <div class="gruppe">
+          <h3>Pur und warm <small>frisch aufgeschlagen</small></h3>
+          <ul class="posten posten--ohne">
+            <li><div><strong>Usucha</strong><span class="notiz">Matcha mit Wasser, dünn geschlagen</span></div><span class="preis zahl">4,20 €</span></li>
+            <li><div><strong>Koicha</strong><span class="notiz">doppelt so dicht, sehr intensiv</span></div><span class="preis zahl">5,80 €</span></li>
+            <li><div><strong>Matcha Latte</strong><span class="notiz">warm, mit Hafer oder Vollmilch</span></div><span class="preis zahl">4,90 €</span></li>
+            <li><div><strong>Hojicha Latte</strong><span class="notiz">warm, geröstet, mild</span></div><span class="preis zahl">4,90 €</span></li>
+            <li><div><strong>Matcha Tonic</strong><span class="notiz">auf Eis, mit Yuzu</span></div><span class="preis zahl">5,50 €</span></li>
+          </ul>
+        </div>
+        <div class="gruppe">
+          <h3>Dazu <small>solange der Vorrat reicht</small></h3>
+          <ul class="posten posten--ohne">
+            <li><div><strong>Onigiri mit Umeboshi</strong></div><span class="preis zahl">3,20 €</span></li>
+            <li><div><strong>Mochi, zwei Stück</strong></div><span class="preis zahl">3,80 €</span></li>
+            <li><div><strong>Matcha-Financier</strong></div><span class="preis zahl">2,90 €</span></li>
+            <li><div><strong>Sesam-Cookie</strong></div><span class="preis zahl">2,60 €</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABLAUF ============ -->
+<!-- ============ ZUSAMMENSTELLEN ============ -->
+<section class="buehne zone">
+  <div class="huelle buehne__raster">
+
+    <!-- Wrapper: mobil endet hier der Sticky-Bereich des Glases -->
+    <div class="waehlen">
+    <!-- Das Glas: Canvas, sticky neben dem Konfigurator -->
+    <div class="glasplatz">
+      <canvas id="glas" role="img" aria-label="Glas mit drei Schichten: unten Frucht, in der Mitte Milch, oben Matcha. Es ändert sich mit deiner Auswahl."></canvas>
+    </div>
+
+    <div class="bau" id="bauen">
+      <div class="bau__kopf">
+        <h2 class="display h2">Stell deine Schicht zusammen</h2>
+        <p>Tipp eine Schicht an. Das Glas gießt mit, der Preis rechnet mit.</p>
+      </div>
+
+      <form id="schichtform" novalidate>
+        <fieldset class="wahl">
+          <legend>Oben <span>der Tee</span></legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="oben" id="oben-matcha" value="matcha" checked><span><i style="--f:#A9BF6E"></i>Matcha</span></label>
+            <label class="chip"><input type="radio" name="oben" id="oben-hojicha" value="hojicha"><span><i style="--f:#B58B63"></i>Hojicha</span></label>
+            <label class="chip"><input type="radio" name="oben" id="oben-stark" value="stark"><span><i style="--f:#8BA552"></i>Matcha, doppelt <em>+1,20</em></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="wahl">
+          <legend>Mitte <span>die Milch</span></legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="mitte" id="mitte-hafer" value="hafer" checked><span><i style="--f:#F1E6D0"></i>Hafer</span></label>
+            <label class="chip"><input type="radio" name="mitte" id="mitte-kuh" value="kuh"><span><i style="--f:#FCFAF4"></i>Vollmilch</span></label>
+            <label class="chip"><input type="radio" name="mitte" id="mitte-kokos" value="kokos"><span><i style="--f:#F5F1E6"></i>Kokos <em>+0,40</em></span></label>
+          </div>
+        </fieldset>
+        <fieldset class="wahl">
+          <legend>Unten <span>die Frucht</span></legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="unten" id="unten-erdbeer" value="erdbeer" checked><span><i style="--f:#EBA3A3"></i>Erdbeere</span></label>
+            <label class="chip"><input type="radio" name="unten" id="unten-mango" value="mango"><span><i style="--f:#F3CB7F"></i>Mango <em>+0,30</em></span></label>
+            <label class="chip"><input type="radio" name="unten" id="unten-blaubeer" value="blaubeer"><span><i style="--f:#B7A8D4"></i>Blaubeere</span></label>
+            <label class="chip"><input type="radio" name="unten" id="unten-sesam" value="sesam"><span><i style="--f:#9A958C"></i>Schwarzer Sesam <em>+0,50</em></span></label>
+          </div>
+        </fieldset>
+      </form>
+
+    </div>
+    </div><!-- /.waehlen -->
+
+      <div class="abschluss">
+        <div class="zettel" aria-live="polite">
+          <h3>Schichtzettel</h3>
+          <dl>
+            <dt>Oben</dt><dd data-z="oben">Matcha</dd>
+            <dt>Mitte</dt><dd data-z="mitte">Hafer</dd>
+            <dt>Unten</dt><dd data-z="unten">Erdbeere</dd>
+          </dl>
+          <div class="zettel__summe"><span>0,4 l auf Eis</span><b class="zahl" data-preis>5,90 €</b></div>
+        </div>
+        <div class="abschluss__handeln">
+          <button class="knopf" type="button" data-bestellen>Für <span class="zahl" data-preis-knopf>5,90 €</span> vorbestellen</button>
+          <p class="weich">Lieber warm? Sag es am Fenster, kostet nichts extra.</p>
+        </div>
+      </div>
+  </div>
+
+  <div class="kante" aria-hidden="true">
+    <svg viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="#E8DFD0" d="M0 60Q180 0 360 60T720 60T1080 60T1440 60T1800 60T2160 60T2520 60T2880 60V120H0Z"/></svg>
+    <svg viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="#E8DFD0" d="M0 46Q120 6 240 46T480 46T720 46T960 46T1200 46T1440 46T1680 46T1920 46T2160 46T2400 46T2640 46T2880 46V120H0Z"/></svg>
+  </div>
+</section>
+
+<!-- ============ KARTE ============ -->
+<section class="ablauf zone" id="ablauf">
+  <div class="huelle ablauf__raster">
+    <div>
+      <div class="ablauf__kopf">
+        <h2 class="display h2">Vier Minuten, drei Handgriffe</h2>
+        <p data-ablauf-text>So sähe es aus, wenn du genau jetzt bestellst.</p>
+      </div>
+      <ol class="schritte">
+        <li><time class="zahl" data-t="0">07:41</time><b>Du bestellst</b><p>Online oder am Fenster. Bezahlt wird gleich mit.</p></li>
+        <li><time class="zahl" data-t="1">07:42</time><b>Wir schichten</b><p>Frucht, Milch, frisch geschlagener Tee. Dauert rund drei Minuten.</p></li>
+        <li><time class="zahl" data-t="4">07:45</time><b>Du holst ab</b><p>Am Abholfenster zur Straße. Dein Schichtzettel klebt am Glas.</p></li>
+      </ol>
+      <p class="ablauf__hinweis weich">Dauert es einmal länger als sechs Minuten, geht das Glas aufs Haus.</p>
+    </div>
+    <aside class="stempelkarte" aria-label="Stempelkarte">
+      <h3>Die zehnte Schicht geht aufs Haus</h3>
+      <div class="stempel" data-stempel>
+        <span class="voll"></span><span class="voll"></span><span class="voll"></span><span class="voll"></span><span class="voll"></span>
+        <span class="voll"></span><span>7</span><span>8</span><span>9</span><span>gratis</span>
+      </div>
+      <p>Stempel gibt es am Fenster und bei jeder Vorbestellung automatisch.</p>
+      <p class="wortspiel display" lang="en">I love you so matcha.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ HERKUNFT + STIMMEN ============ -->
+<section class="herkunft zone">
+  <div class="huelle">
+    <div class="herkunft__raster">
+      <figure class="foto foto--a"><figcaption><b>Foto-Platzhalter</b>Abholfenster von der Straße aus: Tresen aus hellgrünem Lehmputz, davor drei Gläser mit Schichtzetteln, Morgenlicht von links.</figcaption></figure>
+      <div class="herkunft__text">
+        <h2 class="display h2">Woher das Grün kommt</h2>
+        <p>Unser Matcha stammt aus Uji bei Kyoto, erste Ernte, auf Stein gemahlen. Wir schlagen ihn für jedes Glas frisch auf, nichts steht vorgemischt herum.</p>
+        <dl class="charge">
+          <dt>Charge am Tresen</dt><dd>Nr. 14</dd>
+          <dt>Ernte</dt><dd>Mai 2026</dd>
+          <dt>Geöffnet am</dt><dd>Montag</dd>
+        </dl>
+      </div>
+      <figure class="foto foto--b"><figcaption><b>Foto-Platzhalter</b>Von oben: Bambusbesen schlägt Matcha in einer Schale, nur Hände im Bild.</figcaption></figure>
+      <figure class="foto foto--c"><figcaption><b>Foto-Platzhalter</b>Detail: Erdbeermark läuft ins Glas.</figcaption></figure>
+    </div>
+
+    <div class="stimmen">
+      <figure class="stimme">
+        <span class="platzhalter">Platzhalter-Stimme</span>
+        <blockquote>„Hier steht später ein echter Satz einer Stammkundin über die Mittagspause.“</blockquote>
+        <figcaption>Vorname N., arbeitet zwei Häuser weiter</figcaption>
+      </figure>
+      <figure class="stimme">
+        <span class="platzhalter">Platzhalter-Stimme</span>
+        <blockquote>„Beispieltext: zwei Sätze dazu, wie zuverlässig die vier Minuten klappen.“</blockquote>
+        <figcaption>Vorname N., pendelt über Hammerbrook</figcaption>
+      </figure>
+      <figure class="stimme">
+        <span class="platzhalter">Platzhalter-Bewertung</span>
+        <blockquote>„Beispieltext: Bewertung aus dem Google-Profil, mit Sternen und Datum.“</blockquote>
+        <figcaption>0,0 von 5 bei 000 Bewertungen</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="kante" aria-hidden="true">
+    <svg viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="#FBE0E6" d="M0 60Q180 0 360 60T720 60T1080 60T1440 60T1800 60T2160 60T2520 60T2880 60V120H0Z"/></svg>
+    <svg viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="#FBE0E6" d="M0 46Q120 6 240 46T480 46T720 46T960 46T1200 46T1440 46T1680 46T1920 46T2160 46T2400 46T2640 46T2880 46V120H0Z"/></svg>
+  </div>
+</section>
+
+<!-- ============ SCHICHTPLAN + STANDORT ============ -->
+<section class="plan zone" id="schichtplan">
+  <div class="huelle plan__raster">
+    <div>
+      <div class="plan__kopf">
+        <h2 class="display h2">Schichtplan</h2>
+        <p data-plan-text>Montag bis Freitag in drei Schichten, samstags in zwei.</p>
+      </div>
+      <div class="tage" data-tage>
+        <div class="tag" data-d="1"><span>Mo</span><div class="tag__bahn"><i style="--a:7;--b:11;--c:#A1B1A6">Früh</i><i style="--a:11;--b:15;--c:#FAF5EC">Tag</i><i style="--a:15;--b:18;--c:#F6ADBD">Spät</i></div></div>
+        <div class="tag" data-d="2"><span>Di</span><div class="tag__bahn"><i style="--a:7;--b:11;--c:#A1B1A6">Früh</i><i style="--a:11;--b:15;--c:#FAF5EC">Tag</i><i style="--a:15;--b:18;--c:#F6ADBD">Spät</i></div></div>
+        <div class="tag" data-d="3"><span>Mi</span><div class="tag__bahn"><i style="--a:7;--b:11;--c:#A1B1A6">Früh</i><i style="--a:11;--b:15;--c:#FAF5EC">Tag</i><i style="--a:15;--b:18;--c:#F6ADBD">Spät</i></div></div>
+        <div class="tag" data-d="4"><span>Do</span><div class="tag__bahn"><i style="--a:7;--b:11;--c:#A1B1A6">Früh</i><i style="--a:11;--b:15;--c:#FAF5EC">Tag</i><i style="--a:15;--b:18;--c:#F6ADBD">Spät</i></div></div>
+        <div class="tag" data-d="5"><span>Fr</span><div class="tag__bahn"><i style="--a:7;--b:11;--c:#A1B1A6">Früh</i><i style="--a:11;--b:15;--c:#FAF5EC">Tag</i><i style="--a:15;--b:18;--c:#F6ADBD">Spät</i></div></div>
+        <div class="tag" data-d="6"><span>Sa</span><div class="tag__bahn"><i style="--a:9;--b:12;--c:#A1B1A6">Früh</i><i style="--a:12;--b:16;--c:#FAF5EC">Tag</i></div></div>
+        <div class="tag" data-d="0"><span>So</span><div class="tag__bahn"><span class="zu">Ruhetag</span></div></div>
+      </div>
+      <div class="achse zahl" aria-hidden="true"><span></span><div><span style="--h:6">6</span><span style="--h:8">8</span><span style="--h:10">10</span><span style="--h:12">12</span><span style="--h:14">14</span><span style="--h:16">16</span><span style="--h:18">18</span><span style="--h:20">20</span></div></div>
+      <p class="plan__zeiten">Mo bis Fr 7 bis 18 Uhr. Sa 9 bis 16 Uhr. Sonntag ist frei.</p>
+    </div>
+
+    <div class="ort" id="standort">
+      <div class="ort__karte">
+        <svg viewBox="0 0 520 340" role="img" aria-label="Lageskizze: Matcha liegt zwei Gehminuten südlich der S-Bahn-Station Hammerbrook, zwischen zwei Kanälen.">
+          <rect width="520" height="340" fill="#FAF5EC"/>
+          <!-- Kanäle -->
+          <path d="M-10 92H530" stroke="#C9D3CC" stroke-width="30"/>
+          <path d="M-10 268H530" stroke="#C9D3CC" stroke-width="24"/>
+          <!-- Blöcke -->
+          <g fill="#E8DFD0"><rect x="20" y="124" width="120" height="52" rx="3"/><rect x="156" y="124" width="92" height="52" rx="3"/><rect x="264" y="124" width="150" height="52" rx="3"/><rect x="430" y="124" width="70" height="52" rx="3"/><rect x="20" y="192" width="170" height="46" rx="3"/><rect x="206" y="192" width="110" height="46" rx="3"/><rect x="332" y="192" width="168" height="46" rx="3"/><rect x="20" y="16" width="200" height="44" rx="3"/><rect x="300" y="16" width="200" height="44" rx="3"/><rect x="20" y="296" width="480" height="30" rx="3"/></g>
+          <!-- S-Bahn-Viadukt -->
+          <path d="M260 -10V112" stroke="#445B4F" stroke-width="5" stroke-dasharray="2 7"/>
+          <circle cx="260" cy="38" r="15" fill="#445B4F"/><text x="260" y="44" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" font-size="17" fill="#FAF5EC">S</text>
+          <text x="284" y="44" font-family="Archivo,Arial,sans-serif" font-weight="600" font-size="14" fill="#445B4F">Hammerbrook</text>
+          <!-- Fußweg -->
+          <path d="M260 56V184H300" fill="none" stroke="#445B4F" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>
+          <text x="270" y="118" font-family="Archivo,Arial,sans-serif" font-weight="600" font-size="13" fill="#445B4F">2 Min. zu Fuß</text>
+          <!-- Pin im Marken-Look -->
+          <g transform="translate(300 160)"><rect x="0" y="0" width="30" height="44" rx="3" fill="#FAF5EC" stroke="#445B4F" stroke-width="2.5"/><rect x="2" y="2" width="26" height="14" fill="#A1B1A6"/><rect x="2" y="16" width="26" height="16" fill="#FAF5EC"/><rect x="2" y="32" width="26" height="10" fill="#F6ADBD"/></g>
+          <text x="340" y="180" font-family="Archivo,Arial,sans-serif" font-weight="800" font-size="16" fill="#445B4F">Matcha</text>
+          <text x="340" y="198" font-family="Archivo,Arial,sans-serif" font-weight="500" font-size="12.5" fill="#55695E">Abholfenster zur Straße</text>
+          <text x="24" y="97" font-family="Archivo,Arial,sans-serif" font-weight="500" font-size="12.5" fill="#55695E">Kanal</text>
+          <text x="24" y="273" font-family="Archivo,Arial,sans-serif" font-weight="500" font-size="12.5" fill="#55695E">Kanal</text>
+          <text x="496" y="330" text-anchor="end" font-family="Archivo,Arial,sans-serif" font-size="11" fill="#55695E">Lageskizze, nicht maßstäblich</text>
+        </svg>
+      </div>
+      <address>
+        <b>Matcha</b>
+        <span>Süderstraße 00, 20097 Hamburg</span>
+        <span>Telefon 040 000 00 00</span>
+        <span class="platzhalter" style="margin-top:6px">Platzhalter-Adresse, fiktiver Betrieb</span>
+      </address>
+      <div class="ort__handeln">
+        <button class="knopf" type="button" data-bestellen>Vorbestellen</button>
+        <a class="knopf knopf--leise" href="tel:+4940000000">Anrufen</a>
+      </div>
+    </div>
+  </div>
+  <div class="kante" aria-hidden="true">
+    <svg viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="#F6ADBD" d="M0 60Q180 0 360 60T720 60T1080 60T1440 60T1800 60T2160 60T2520 60T2880 60V120H0Z"/></svg>
+    <svg viewBox="0 0 2880 120" preserveAspectRatio="none"><path fill="#F6ADBD" d="M0 46Q120 6 240 46T480 46T720 46T960 46T1200 46T1440 46T1680 46T1920 46T2160 46T2400 46T2640 46T2880 46V120H0Z"/></svg>
+  </div>
+</section>
+</main>
+
+<!-- ============ FUSS ============ -->
+<footer class="fuss">
+  <div class="huelle">
+    <p class="fuss__wort display" aria-hidden="true">Matcha</p>
+    <div class="fuss__raster">
+      <p>Matcha-Bar mit Abholfenster in Hammerbrook. Drei Schichten pro Glas, drei Schichten pro Tag.</p>
+      <p>Fiktiver Betrieb. Demo-Website von VISYBLE ONE, Webdesign für lokale Betriebe in Hamburg.</p>
+      <nav aria-label="Rechtliches"><a href="https://visybleone.de/impressum">Impressum</a><a href="https://visybleone.de/datenschutz">Datenschutz</a></nav>
+    </div>
+  </div>
+</footer>
+
+<!-- Mobile-Sticky-CTA -->
+<div class="leiste">
+  <button class="knopf" type="button" data-bestellen>Vorbestellen <span class="zahl" data-preis-knopf>5,90 €</span></button>
+  <a class="knopf knopf--leise" href="tel:+4940000000">Anrufen</a>
+</div>
+
+<!-- Bestell-Dialog (Demo, es wird nichts gesendet) -->
+<dialog id="bestelldialog" aria-labelledby="dialogtitel">
+  <button class="dialog__zu" type="button" data-zu aria-label="Schließen">×</button>
+  <div class="dialog">
+    <form class="dialog__form" id="bestellform" style="display:grid;gap:16px">
+      <h2 class="display" id="dialogtitel">Wann holst du ab?</h2>
+      <p data-dialog-glas>Matcha, Hafer, Erdbeere</p>
+      <div class="chips" data-slots></div>
+      <button class="knopf" type="submit">Abholzeit vormerken</button>
+      <small>Demo: Hier folgt im echten Betrieb die Bezahlung.</small>
+    </form>
+    <div class="dialog__fertig">
+      <h2 class="display" lang="en">Thank you so matcha!</h2>
+      <p data-dialog-fertig>Dein Glas steht um 07:45 am Fenster.</p>
+      <small>Das ist eine Demo. Es wurde nichts bestellt und nichts gesendet.</small>
+      <button class="knopf knopf--leise" type="button" data-zu>Schließen</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="../gsap.min.js"></script>
+<script src="../ScrollTrigger.min.js"></script>
+<script>
+/* =====================================================================
+   MATCHA – Demo-JS (ES5, ein IIFE, nummerierte Blöcke)
+   00 Helfer
+   10 Daten: Zutaten + Schichtplan
+   20 Glas (Canvas): Schichten, Schlieren, Schwappen   [Signature · GSAP/Custom Code]
+   30 Konfigurator: Auswahl -> Glas, Zettel, Preis      [Custom Code]
+   40 Hero-Film (Bildsequenz) + Glas gießt beim Einscrollen
+   50 Live-Schicht: Status, Abholzeit, Jetzt-Marke      [Custom Code]
+   60 Stempelkarte: Stempel setzen beim Einscrollen     [Webflow nativ / GSAP]
+   70 Bestell-Dialog (Demo)
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  /* ---------- 00 Helfer ---------- */
+  function qs(s, r) { return (r || document).querySelector(s); }
+  function qsa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  var REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GS = window.gsap || null;
+  function zwei(n) { return (n < 10 ? '0' : '') + n; }
+  function uhr(d) { return zwei(d.getHours()) + ':' + zwei(d.getMinutes()); }
+  function euro(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+  function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')'; }
+  function klemme(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* ---------- 10 Daten ---------- */
+  var ZUTAT = {
+    oben:  { matcha: { n: 'Matcha', f: '#A9BF6E', p: 0 }, hojicha: { n: 'Hojicha', f: '#B58B63', p: 0 }, stark: { n: 'Matcha, doppelt', f: '#8BA552', p: 1.2 } },
+    mitte: { hafer: { n: 'Hafer', f: '#F1E6D0', p: 0 }, kuh: { n: 'Vollmilch', f: '#FCFAF4', p: 0 }, kokos: { n: 'Kokos', f: '#F5F1E6', p: 0.4 } },
+    unten: { erdbeer: { n: 'Erdbeere', f: '#EBA3A3', p: 0 }, mango: { n: 'Mango', f: '#F3CB7F', p: 0.3 }, blaubeer: { n: 'Blaubeere', f: '#B7A8D4', p: 0 }, sesam: { n: 'Schwarzer Sesam', f: '#9A958C', p: 0.5 } }
+  };
+  var GRUND = 5.9;
+  var WAHL = { oben: 'matcha', mitte: 'hafer', unten: 'erdbeer' };
+  /* Schichtplan: Wochentag (0 = So) -> [Start, Ende, Name] */
+  var WERK = [[7, 11, 'Frühschicht'], [11, 15, 'Tagschicht'], [15, 18, 'Spätschicht']];
+  var PLAN = { 0: [], 1: WERK, 2: WERK, 3: WERK, 4: WERK, 5: WERK, 6: [[9, 12, 'Frühschicht'], [12, 16, 'Tagschicht']] };
+  var TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+  /* ---------- 20 Glas (Canvas) ----------
+     Trigger: Laden, Auswahl, Zeigerbewegung, Scroll.
+     Bewegung: Schichten gießen von unten nach oben ein, Oberfläche schwappt
+     über eine Feder nach, Schlieren sinken an den Grenzen ab.
+     Gefühl: flüssig, träge, kühl. */
+  var Glas = (function () {
+    var cv = qs('#glas'); if (!cv || !cv.getContext) { return null; }
+    var ctx = cv.getContext('2d');
+    var W = 420, H = 500;                 // logische Zeichenfläche
+    var MX = 168;                         // Mittelachse des Glases
+    var YB = 444, YT = 104, HOEHE = YB - YT;
+    var ANTEIL = [0.26, 0.40, 0.34];      // unten, mitte, oben
+    var REIHE = ['unten', 'mitte', 'oben'];
+    var farbe = [], ziel = [], stand = [0, 0, 0], giessStart = [-1, -1, -1];
+    var GIESS = 620;                      // ms je Schicht
+    var tilt = 0, tiltV = 0, amp = 1.4, schub = 0, eis = 0, t0 = 0, zuletzt = 0, sichtbar = true, dpr = 1, masz = 1, ox = 0, oy = 0;
+    var i;
+    for (i = 0; i < 3; i++) { farbe[i] = hex(ZUTAT[REIHE[i]][WAHL[REIHE[i]]].f); ziel[i] = farbe[i].slice(); }
+
+    function form(inset) {                // Becherform, leicht konisch
+      var top = 46, bot = 454 - inset, a = 56 + inset, b = 280 - inset, c = 78 + inset, d = 258 - inset, r = 28 - inset * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(a, top); ctx.lineTo(c, bot - r); ctx.quadraticCurveTo(c + 1, bot, c + r, bot);
+      ctx.lineTo(d - r, bot); ctx.quadraticCurveTo(d - 1, bot, d, bot - r); ctx.lineTo(b, top); ctx.closePath();
+    }
+    function passe() {                    // Canvas an Container + DPR anpassen
+      var r = cv.parentNode.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+      masz = Math.min(r.width / W, r.height / H);
+      ox = (r.width - W * masz) / 2; oy = (r.height - H * masz) / 2;
+    }
+    function ease(x) { x = klemme(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+
+    function zeichne(jetzt) {
+      var t = (jetzt - t0) / 1000, dt = Math.min(0.05, (jetzt - zuletzt) / 1000 || 0.016), k, x;
+      zuletzt = jetzt;
+      // Zustände fortschreiben
+      var giesst = -1;
+      for (k = 0; k < 3; k++) {
+        if (giessStart[k] >= 0) { stand[k] = ease((jetzt - giessStart[k]) / GIESS); if (stand[k] < 1) { giesst = k; } }
+        for (x = 0; x < 3; x++) { farbe[k][x] += (ziel[k][x] - farbe[k][x]) * Math.min(1, dt * 5); }
+      }
+      if (!REDUCE) {
+        tiltV += (-36 * tilt - 4.6 * tiltV) * dt; tilt = klemme(tilt + tiltV * dt, -0.2, 0.2);
+        schub *= Math.pow(0.12, dt);
+        amp += (((giesst >= 0 ? 4.2 : 1.4) + schub) - amp) * Math.min(1, dt * 6);
+      } else { tilt = 0; amp = 0; }
+      eis += ((stand[2] > 0.96 ? 1 : 0) - eis) * Math.min(1, dt * 3);
+
+      var y0 = YB, y1 = y0 - ANTEIL[0] * HOEHE * stand[0], y2 = y1 - ANTEIL[1] * HOEHE * stand[1], y3 = y2 - ANTEIL[2] * HOEHE * stand[2];
+      function oberflaeche(px) { return y3 + Math.tan(tilt) * (px - MX) + amp * Math.sin(px * 0.045 + t * 2.6) + amp * 0.4 * Math.sin(px * 0.11 - t * 1.9); }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.translate(ox, oy); ctx.scale(masz, masz);
+
+      // Schatten
+      var sg = ctx.createRadialGradient(MX, 0, 0, MX, 0, 130);
+      sg.addColorStop(0, 'rgba(68,91,79,.2)'); sg.addColorStop(1, 'rgba(68,91,79,0)');
+      ctx.save(); ctx.translate(0, 462); ctx.scale(1, 0.1); ctx.fillStyle = sg; ctx.fillRect(MX - 140, -140, 280, 280); ctx.restore();
+
+      // Glasboden (dick) + Rückwand
+      form(0); ctx.fillStyle = 'rgba(255,255,255,.34)'; ctx.fill();
+
+      // Flüssigkeit
+      ctx.save(); form(7); ctx.clip();
+      if (stand[0] > 0.002) {
+        ctx.beginPath(); ctx.moveTo(40, oberflaeche(40));
+        for (x = 48; x <= 296; x += 8) { ctx.lineTo(x, oberflaeche(x)); }
+        ctx.lineTo(296, 470); ctx.lineTo(40, 470); ctx.closePath(); ctx.save(); ctx.clip();
+
+        ctx.fillStyle = rgba(farbe[0], 1); ctx.fillRect(40, y1 - 40, 260, 520);
+        var grenzen = [[1, y2, y1], [2, y3, y2]];      // [Schicht, oben, unten]
+        for (k = 0; k < 2; k++) {
+          var s = grenzen[k][0], ob = grenzen[k][1], un = grenzen[k][2], weich = 26 * stand[s];
+          if (un - ob < 0.5) { continue; }
+          var g = ctx.createLinearGradient(0, ob - 40, 0, un + weich);
+          var halt = klemme((un - weich - (ob - 40)) / (un + weich - (ob - 40)), 0, 1);
+          g.addColorStop(0, rgba(farbe[s], 1)); g.addColorStop(halt, rgba(farbe[s], 1)); g.addColorStop(1, rgba(farbe[s], 0));
+          ctx.fillStyle = g; ctx.fillRect(40, ob - 40, 260, un + weich - ob + 40);
+          // Schlieren: obere Farbe sinkt in die untere Schicht
+          if (!REDUCE || true) {
+            for (x = 0; x < 6; x++) {
+              var lauf = REDUCE ? (x * 0.17 + 0.2) % 1 : ((t * (0.045 + schub * 0.01) + x * 0.37 + s * 0.2) % 1);
+              var bx = 96 + x * 29 + 9 * Math.sin(t * 0.4 + x * 2.1 + s);
+              var by = un - 4 + lauf * (34 + 10 * Math.sin(x * 1.3));
+              var rx = 13 + 5 * Math.sin(x * 1.7 + s), ry = 16 + lauf * 30;
+              var al = (1 - lauf) * 0.55 * stand[s] * stand[s - 1];
+              if (al < 0.01) { continue; }
+              ctx.save(); ctx.translate(bx, by); ctx.scale(1, ry / rx);
+              var rg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+              rg.addColorStop(0, rgba(farbe[s], al)); rg.addColorStop(1, rgba(farbe[s], 0));
+              ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore();
+            }
+          }
+        }
+        // Eiswürfel
+        if (eis > 0.02) {
+          var wuerfel = [[118, 30, -0.22, 46], [176, 20, 0.3, 42], [214, 58, -0.5, 38]];
+          for (k = 0; k < 3; k++) {
+            var e = wuerfel[k], ey = oberflaeche(e[0]) + e[1] + 2 * Math.sin(t * 1.3 + k);
+            ctx.save(); ctx.translate(e[0], ey); ctx.rotate(e[2] + tilt * 1.5); ctx.globalAlpha = eis;
+            var h = e[3] / 2, r = 8;
+            ctx.beginPath(); ctx.moveTo(-h + r, -h); ctx.lineTo(h - r, -h); ctx.quadraticCurveTo(h, -h, h, -h + r); ctx.lineTo(h, h - r); ctx.quadraticCurveTo(h, h, h - r, h); ctx.lineTo(-h + r, h); ctx.quadraticCurveTo(-h, h, -h, h - r); ctx.lineTo(-h, -h + r); ctx.quadraticCurveTo(-h, -h, -h + r, -h); ctx.closePath();
+            ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-h + 9, -h + 8); ctx.lineTo(-h + 9, h - 14); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+        // Schaumkante
+        ctx.beginPath(); ctx.moveTo(40, oberflaeche(40));
+        for (x = 48; x <= 296; x += 8) { ctx.lineTo(x, oberflaeche(x)); }
+        ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      // Gießstrahl
+      if (giesst >= 0) {
+        var sx = MX + 3 * Math.sin(t * 11);
+        ctx.fillStyle = rgba(ziel[giesst], 0.95);
+        ctx.beginPath(); ctx.moveTo(sx - 5, -40); ctx.lineTo(sx + 5, -40); ctx.lineTo(sx + 4, oberflaeche(sx) + 6); ctx.lineTo(sx - 4, oberflaeche(sx) + 6); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      // Glaswand, Lichtkanten, Rand
+      form(0); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.stroke();
+      form(0); ctx.strokeStyle = 'rgba(68,91,79,.3)'; ctx.lineWidth = 1.25; ctx.stroke();
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(74, 74); ctx.lineTo(91, 400); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(262, 80); ctx.lineTo(254, 210); ctx.strokeStyle = 'rgba(255,255,255,.32)'; ctx.lineWidth = 3; ctx.stroke();
+
+      // Beschriftung rechts: aktuelle Auswahl je Schicht
+      ctx.font = '600 15px Archivo, Arial, sans-serif'; ctx.textBaseline = 'middle';
+      var mitten = [(y0 + y1) / 2, (y1 + y2) / 2, (y2 + y3) / 2];
+      for (k = 0; k < 3; k++) {
+        if (stand[k] < 0.6) { continue; }
+        ctx.globalAlpha = klemme((stand[k] - 0.6) / 0.4, 0, 1);
+        ctx.beginPath(); ctx.moveTo(286, mitten[k]); ctx.lineTo(306, mitten[k]); ctx.strokeStyle = '#445B4F'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#445B4F'; ctx.fillText(ZUTAT[REIHE[k]][WAHL[REIHE[k]]].n, 313, mitten[k] + 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function schleife(jetzt) {
+      if (sichtbar && !document.hidden) { zeichne(jetzt); }
+      window.requestAnimationFrame(schleife);
+    }
+
+    passe();
+    if (window.ResizeObserver) { new ResizeObserver(passe).observe(cv.parentNode); } else { window.addEventListener('resize', passe); }
+    if (window.IntersectionObserver) { new IntersectionObserver(function (e) { sichtbar = e[0].isIntersecting; }).observe(cv); }
+    t0 = zuletzt = (window.performance && performance.now()) || 0;
+    window.requestAnimationFrame(schleife);
+
+    // Zeiger und Scroll schubsen die Oberfläche an (Feder schwingt nach)
+    var lx = null, ly = window.pageYOffset;
+    window.addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') { return; } if (lx !== null) { tiltV += klemme((e.clientX - lx) * 0.004, -0.5, 0.5); } lx = e.clientX; }, { passive: true });
+    window.addEventListener('scroll', function () { var y = window.pageYOffset, d = y - ly; ly = y; tiltV += klemme(d * 0.0035, -0.6, 0.6); schub = Math.min(5, schub + Math.abs(d) * 0.02); }, { passive: true });
+
+    return {
+      giesse: function (k) { giessStart[k] = (window.performance && performance.now()) || 0; },
+      sofort: function () { stand = [1, 1, 1]; giessStart = [-1, -1, -1]; },
+      faerbe: function (k, f) { ziel[k] = hex(f); schub = 5; tiltV += (k % 2 ? -0.7 : 0.7); if (REDUCE) { farbe[k] = hex(f); } },
+      dauer: GIESS
+    };
+  })();
+
+  /* ---------- 30 Konfigurator ---------- */
+  (function () {
+    var form = qs('#schichtform'); if (!form) { return; }
+    var preisEl = qs('[data-preis]'), knoepfe = qsa('[data-preis-knopf]'), gezeigt = GRUND, lauf = null;
+    function summe() { return GRUND + ZUTAT.oben[WAHL.oben].p + ZUTAT.mitte[WAHL.mitte].p + ZUTAT.unten[WAHL.unten].p; }
+    function setzePreis(v) { var s = euro(v); preisEl.textContent = s; knoepfe.forEach(function (k) { k.textContent = s; }); }
+    function zaehle(zielwert) {            // Number Ticker, 260 ms, ease-out
+      if (REDUCE) { gezeigt = zielwert; setzePreis(zielwert); return; }
+      var von = gezeigt, start = performance.now();
+      if (lauf) { window.cancelAnimationFrame(lauf); }
+      (function schritt(jetzt) {
+        var p = Math.min(1, (jetzt - start) / 260), e = 1 - Math.pow(1 - p, 3);
+        gezeigt = von + (zielwert - von) * e; setzePreis(Math.round(gezeigt * 10) / 10);
+        if (p < 1) { lauf = window.requestAnimationFrame(schritt); } else { gezeigt = zielwert; setzePreis(zielwert); }
+      })(start);
+    }
+    form.addEventListener('change', function (e) {
+      var el = e.target; if (!el || !el.name || !ZUTAT[el.name]) { return; }
+      WAHL[el.name] = el.value;
+      var z = ZUTAT[el.name][el.value], idx = { unten: 0, mitte: 1, oben: 2 }[el.name];
+      if (Glas) { Glas.faerbe(idx, z.f); }
+      var dd = qs('[data-z="' + el.name + '"]');   // Zettelzeile: kurzer Blur-Crossfade
+      dd.classList.add('wechsel');
+      window.setTimeout(function () { dd.textContent = z.n; dd.classList.remove('wechsel'); }, REDUCE ? 0 : 160);
+      zaehle(summe());
+    });
+    form.addEventListener('submit', function (e) { e.preventDefault(); });
+  })();
+
+  /* ---------- 40a Hero-Film ----------
+     Trigger: Scroll. 120 Einzelbilder (f/001.webp …) auf Canvas, weil
+     video.currentTime auf iOS ruckelt. Headline-Zeilen erscheinen, sobald
+     das passende Bild erreicht ist (data-ab = Bildindex). */
+  (function () {
+    var sek = qs('.film'), cv = qs('#film'); if (!sek || !cv || !cv.getContext) { return; }
+    var ctx = cv.getContext('2d'), N = 120, bilder = [], zeilen = qsa('[data-ab]', sek);
+    var ist = 0, soll = 0, gezeichnet = -1, i;
+    // SEO-Text in Wort-Spans zerlegen (Leerzeichen bleiben Textknoten)
+    var seo = qs('.film__seo', sek), woerter = [];
+    var teile = seo.textContent.split(' '); seo.textContent = '';
+    teile.forEach(function (t, n) {
+      var sp = document.createElement('span'); sp.className = 'wort-r'; sp.textContent = t; woerter.push(sp);
+      if (n) { seo.appendChild(document.createTextNode(' ')); }
+      seo.appendChild(sp);
+    });
+    if (REDUCE) { sek.style.height = 'auto'; ist = soll = N - 1; }   // ohne Bewegung: fertiges Glas
+    else { document.documentElement.className += ' js'; }
+    function lade(k) {
+      var im = new Image();
+      im.onload = function () { gezeichnet = -1; };
+      im.src = 'f/' + ('00' + (k + 1)).slice(-3) + '.webp';
+      bilder[k] = im;
+    }
+    if (REDUCE) { lade(N - 1); } else { for (i = 0; i < N; i++) { lade(i); } }
+    function passe() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); gezeichnet = -1;
+    }
+    function male(k) {
+      var im = bilder[k], n = k;
+      while ((!im || !im.complete || !im.naturalWidth) && n > 0) { im = bilder[--n]; }  // nächstes geladenes Bild
+      if (!im || !im.complete || !im.naturalWidth) { return; }
+      var W = cv.width, H = cv.height, m = Math.max(W / 1280, H / 1080);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(im, (W - 1280 * m) / 2, H - 1080 * m, 1280 * m, 1080 * m);
+      if (n === k) { gezeichnet = k; }
+    }
+    function takt() {
+      var r = sek.getBoundingClientRect(), weg = r.height - qs('.film__buehne', sek).offsetHeight;
+      if (!REDUCE) { soll = klemme((window.innerWidth <= 900 ? 64 - r.top : 64 - r.top) / (weg * 0.92 || 1), 0, 1) * (N - 1); }
+      if (r.bottom > 0) {
+        ist += (soll - ist) * 0.22; if (Math.abs(soll - ist) < 0.3) { ist = soll; }
+        var k = Math.round(ist);
+        if (k !== gezeichnet) { male(k); }
+        // immer nur der letzte erreichte Titel ist sichtbar
+        var aktiv = 0;
+        zeilen.forEach(function (z, n) { if (k >= +z.getAttribute('data-ab')) { aktiv = n; } });
+        zeilen.forEach(function (z, n) { if (n === aktiv) { z.setAttribute('data-da', ''); } else { z.removeAttribute('data-da'); } });
+        // Wörter des SEO-Texts zwischen Bild 4 und 40 nacheinander
+        var bis = klemme((k - 4) / 36, 0, 1) * woerter.length;
+        woerter.forEach(function (w, n) { if (n < bis) { w.setAttribute('data-da', ''); } else { w.removeAttribute('data-da'); } });
+      }
+      window.requestAnimationFrame(takt);
+    }
+    passe(); window.addEventListener('resize', passe);
+    window.requestAnimationFrame(takt);
+  })();
+
+  /* ---------- 40b Konfigurator-Glas ----------
+     Gießt einmalig ein, sobald die Section sichtbar wird (unten zuerst). */
+  (function () {
+    if (!Glas) { return; }
+    var platz = qs('.glasplatz');
+    if (REDUCE || !window.IntersectionObserver) { Glas.sofort(); return; }
+    var io = new IntersectionObserver(function (e) {
+      if (!e[0].isIntersecting) { return; }
+      io.disconnect();
+      [0, 1, 2].forEach(function (i) { window.setTimeout(function () { Glas.giesse(i); }, i * (Glas.dauer - 70)); });
+    }, { threshold: 0.45 });
+    io.observe(platz);
+  })();
+
+  /* ---------- 50 Live-Schicht ----------
+     Die Seite kennt die Uhrzeit: Status in der Nav, Abholzeit im Hero,
+     Zeiten im Ablauf, Jetzt-Marke im Schichtplan. */
+  var Zeit = (function () {
+    function lage(jetzt) {
+      var d = jetzt.getDay(), h = jetzt.getHours() + jetzt.getMinutes() / 60, plan = PLAN[d], i, n;
+      for (i = 0; i < plan.length; i++) { if (h >= plan[i][0] && h < plan[i][1]) { return { offen: true, name: plan[i][2], bis: plan[plan.length - 1][1] }; } }
+      // nächste Öffnung suchen (heute später oder an einem Folgetag)
+      for (n = 0; n < 8; n++) {
+        var tag = (d + n) % 7, p = PLAN[tag];
+        if (p.length && (n > 0 || h < p[0][0])) {
+          var auf = new Date(jetzt.getTime()); auf.setDate(auf.getDate() + n); auf.setHours(p[0][0], 0, 0, 0);
+          return { offen: false, tagName: n === 0 ? 'heute' : (n === 1 ? 'morgen' : TAGE[tag]), auf: auf };
+        }
+      }
+      return { offen: false, tagName: '', auf: jetzt };
+    }
+    function plus(d, min) { return new Date(d.getTime() + min * 60000); }
+    function aktualisiere() {
+      var jetzt = new Date(), l = lage(jetzt), basis = l.offen ? jetzt : l.auf;
+      var st = qs('[data-status]'), stt = qs('[data-status-text]'), hero = qs('[data-jetzt]'), abl = qs('[data-ablauf-text]');
+      if (l.offen) {
+        st.setAttribute('data-offen', 'ja'); stt.textContent = l.name + ' läuft, offen bis ' + l.bis + ' Uhr';
+        hero.textContent = 'Jetzt bestellt, um ' + uhr(plus(jetzt, 4)) + ' fertig';
+        abl.textContent = 'So sieht es aus, wenn du genau jetzt bestellst.';
+      } else {
+        st.setAttribute('data-offen', 'nein'); stt.textContent = 'Gerade zu. Frühschicht ' + l.tagName + ' ab ' + uhr(l.auf);
+        hero.textContent = 'Nächste Abholung ' + l.tagName + ' ab ' + uhr(plus(l.auf, 4));
+        abl.textContent = 'Gerade ist Schichtpause. So läuft die erste Bestellung ' + l.tagName + '.';
+      }
+      qsa('[data-t]').forEach(function (el) { el.textContent = uhr(plus(basis, parseInt(el.getAttribute('data-t'), 10))); });
+      // Schichtplan: heutigen Tag markieren, Jetzt-Marke setzen
+      qsa('[data-d]').forEach(function (reihe) {
+        var heute = parseInt(reihe.getAttribute('data-d'), 10) === jetzt.getDay(), bahn = qs('.tag__bahn', reihe), marke = qs('.tag__jetzt', reihe);
+        if (heute) { reihe.setAttribute('data-heute', ''); } else { reihe.removeAttribute('data-heute'); }
+        var h = jetzt.getHours() + jetzt.getMinutes() / 60;
+        if (heute && h >= 6 && h <= 20) {
+          if (!marke) { marke = document.createElement('span'); marke.className = 'tag__jetzt'; bahn.appendChild(marke); }
+          marke.style.setProperty('--x', ((h - 6) / 14 * 100) + '%');
+        } else if (marke) { bahn.removeChild(marke); }
+      });
+      return { lage: l, basis: basis };
+    }
+    aktualisiere();
+    window.setInterval(aktualisiere, 30000);
+    return { jetzt: aktualisiere, plus: plus };
+  })();
+
+  /* ---------- 60 Stempelkarte ----------
+     Trigger: Karte scrollt ins Bild. Bewegung: Stempel setzen nacheinander
+     auf (Scale 1.5 -> 1, Stagger 70 ms). Gefühl: kurzer, trockener Druck. */
+  (function () {
+    var feld = qs('[data-stempel]'); if (!feld) { return; }
+    var volle = qsa('.voll', feld);
+    volle.forEach(function (el, i) {     // Stempelbild: kleines Glas im Kreis, leicht verdreht
+      var dreh = [-9, 6, -4, 11, -7, 3][i % 6];
+      el.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true" style="transform:rotate(' + dreh + 'deg)"><circle cx="20" cy="20" r="17.5" fill="none" stroke="#445B4F" stroke-width="2.2"/><path d="M13 11h14l-2 18a2 2 0 0 1-2 1.8h-6a2 2 0 0 1-2-1.8z" fill="none" stroke="#445B4F" stroke-width="2"/><path d="M14 18h12M14.8 24h10.4" stroke="#445B4F" stroke-width="2"/></svg>';
+    });
+    if (REDUCE || !GS || !window.ScrollTrigger) { return; }
+    GS.registerPlugin(window.ScrollTrigger);
+    GS.from(volle, { scale: 1.5, opacity: 0, duration: 0.18, ease: 'power3.out', stagger: 0.07, scrollTrigger: { trigger: feld, start: 'top 82%', once: true } });
+  })();
+
+  /* ---------- 70 Bestell-Dialog (Demo) ---------- */
+  (function () {
+    var dlg = qs('#bestelldialog'); if (!dlg || !dlg.showModal) { return; }
+    var slots = qs('[data-slots]', dlg), form = qs('#bestellform');
+    function oeffne() {
+      var z = Zeit.jetzt(), basis = z.basis, html = '', schritte = [4, 10, 20, 30], i;
+      for (i = 0; i < schritte.length; i++) {
+        var u = uhr(Zeit.plus(basis, schritte[i]));
+        html += '<label class="chip"><input type="radio" name="slot" id="slot-' + i + '" value="' + u + '"' + (i === 0 ? ' checked' : '') + '><span>' + u + (i === 0 ? ' <em>frühestens</em>' : '') + '</span></label>';
+      }
+      slots.innerHTML = html;
+      qs('[data-dialog-glas]', dlg).textContent = ZUTAT.oben[WAHL.oben].n + ', ' + ZUTAT.mitte[WAHL.mitte].n + ', ' + ZUTAT.unten[WAHL.unten].n + (z.lage.offen ? '' : ' (Abholung ' + z.lage.tagName + ')');
+      dlg.removeAttribute('data-fertig'); dlg.showModal();
+    }
+    qsa('[data-bestellen]').forEach(function (b) { b.addEventListener('click', oeffne); });
+    qsa('[data-zu]', dlg).forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) { dlg.close(); } });   // Klick auf Backdrop schließt
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var wahl = qs('input[name="slot"]:checked', dlg);
+      qs('[data-dialog-fertig]', dlg).textContent = 'Dein Glas steht um ' + (wahl ? wahl.value : '') + ' am Fenster.';
+      dlg.setAttribute('data-fertig', '');
+    });
+  })();
+})();
+</script>
+</body>
+</html>
