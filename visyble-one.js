@@ -1612,7 +1612,11 @@
       { type: 'demo', slug: 'frist', name: 'Frist',
         branch: 'Arbeitsrecht f\u00fcr Arbeitnehmer \u00b7 Barmbek',
         feats: 'Fristenrechner, Kontakt je nach Lage',
-        url: 'https://demo.visybleone.de/frist/' }
+        url: 'https://demo.visybleone.de/frist/' },
+      { type: 'demo', slug: 'matcha', name: 'Matcha',
+        branch: 'Matcha-Bar \u00b7 Hammerbrook',
+        feats: 'Scroll-Hero, Drink zusammenstellen, Vorbestellung',
+        url: 'https://demo.visybleone.de/matcha/' }
     ];
     var CTA = { type: 'cta' };
 
