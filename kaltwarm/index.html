@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Kaltwarm – Sanitär und Heizung (Demo)</title>
+<meta name="claude:search" content="Demo-Website eines fiktiven Sanitär- und Heizungsbetriebs. Ein Stöpsel an der Kette wischt im Hero zwischen Bad, Heizung, Wärmepumpe und Notdienst. Dazu Vorher-Nachher-Schieber, aufklappbare Preise, Hamburg-Karte mit Route per Postleitzahl und ein Footer, aus dem Wasser abläuft.">
+<link rel="preload" href="fonts/host-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family:"Host Grotesk"; font-weight:300 800; font-display:swap; src:url(fonts/host-grotesk-latin-wght-normal.woff2) format("woff2"); }
+  :root { color-scheme:light; --rand:clamp(20px, 4.4vw, 64px); --out:cubic-bezier(.23,1,.32,1); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; } @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  body { font:400 1.0625rem/1.5 "Host Grotesk", system-ui, sans-serif; background:#f3efe9; color:#1d1a18; overflow-x:clip; }
+  a { color:inherit; } button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+  .hero { position:relative; height:100svh; min-height:600px; max-height:1080px; overflow:hidden; background:var(--f, #eab0a8); user-select:none; -webkit-user-select:none; }
+  /* ---------- Eine Ebene je Bereich. Die Kette ist die Schnittkante (clip-path per JS) ---------- */
+  .ebene { position:absolute; inset:0; color:var(--t); background:var(--f); visibility:hidden; }
+  .ebene.jetzt { visibility:visible; z-index:2; } .ebene.naechste { visibility:visible; z-index:1; }
+  .ebene canvas { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
+  .ebene :focus-visible { outline:3px solid currentColor; outline-offset:4px; border-radius:6px; }
+
+  .nav { position:absolute; inset:0 0 auto; height:80px; padding:0 var(--rand); display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .nav a { text-decoration:none; padding:12px 0; }
+  .brand { font-weight:750; font-size:1.375rem; letter-spacing:-.03em; }
+  .links { display:flex; gap:30px; margin-right:auto; margin-left:40px; }
+  .links a { font-size:.9375rem; } .tel { font-weight:650; font-variant-numeric:tabular-nums; } .tel svg { display:none; }
+
+  .text { position:absolute; left:var(--rand); bottom:clamp(104px, 15svh, 150px); width:min(46vw, 660px); }
+  .text h2 { font-weight:700; font-size:clamp(2.75rem, 5.7vw, 5.75rem); line-height:.96; letter-spacing:-.045em; text-wrap:balance; }
+  .text p { margin-top:22px; max-width:27rem; font-size:1.125rem; }
+  .btn { display:inline-block; margin-top:26px; padding:16px 28px; border-radius:99px; background:var(--t); color:var(--f); font-weight:650; text-decoration:none; transition:transform 160ms var(--out); }
+  .btn:active { transform:scale(.97); }
+
+  /* Bereichswahl mit Laufzeit-Balken */
+  .wahl { position:absolute; left:var(--rand); bottom:clamp(20px, 4svh, 40px); display:flex; align-items:center; gap:6px 22px; }
+  .wahl button { position:relative; min-height:44px; font-size:.9375rem; font-weight:550; opacity:.72; }
+  .wahl button::after { content:""; position:absolute; left:0; right:0; bottom:6px; height:2px; border-radius:2px; background:currentColor; opacity:.28; }
+  .wahl .an { opacity:1; font-weight:700; }
+  .wahl i { position:absolute; z-index:1; left:0; right:0; bottom:6px; height:2px; border-radius:2px; background:currentColor; transform:scaleX(var(--lauf, 0)); transform-origin:0 50%; }
+  .wahl .pause { width:44px; display:grid; place-items:center; opacity:1; } .wahl .pause::after { display:none; }
+
+  /* ---------- Kette + Stöpsel ---------- */
+  #kette { position:absolute; inset:0; z-index:5; width:100%; height:100%; pointer-events:none; }
+  #griff { position:absolute; z-index:6; left:0; top:0; width:112px; height:128px; margin:-46px 0 0 -56px; border-radius:50%; cursor:grab; touch-action:none; }
+  #griff:active { cursor:grabbing; } #griff:focus-visible { outline:3px solid #fff; box-shadow:0 0 0 6px #1d1a18; }
+
+  @media (max-width:760px) {
+    .nav { height:64px; } .links, .tel span { display:none; }
+    .nav .tel { width:44px; height:44px; margin-right:-10px; padding:0; display:grid; place-items:center; } .tel svg { display:block; }
+    .text { width:74vw; bottom:84px; }
+    .text h2 { font-size:clamp(2.25rem, 11vw, 3.25rem); }
+    .text p { font-size:.9688rem; line-height:1.42; margin-top:14px; max-width:17rem; }
+    .btn { margin-top:18px; padding:14px 24px; }
+    .wahl { gap:0 13px; bottom:16px; } .wahl button { font-size:.8125rem; } .wahl .pause { width:32px; }
+    #griff { width:92px; height:104px; margin:-38px 0 0 -46px; }
+  }
+  @media (max-width:760px) and (max-height:640px) { .text p { display:none; } }
+
+  /* ================= SEKTIONEN ================= */
+  @property --bg { syntax:'<color>'; inherits:true; initial-value:#f9e3df; }
+  section h2, footer h2 { font-weight:700; font-size:clamp(2.5rem, 6.2vw, 6rem); line-height:.96; letter-spacing:-.045em; text-wrap:balance; }
+  section :focus-visible, footer :focus-visible { outline:3px solid currentColor; outline-offset:3px; border-radius:6px; }
+
+  /* ---------- Fallbeispiele: Bild mit ausgeschnittener Thumb-Leiste, darin der Schieber ---------- */
+  .faelle { --bg:#f9e3df; --tx:#3b0f16; background:var(--bg); color:var(--tx); transition:--bg 700ms var(--out), color 400ms; padding:clamp(56px, 8vw, 120px) var(--rand); }
+  .faelle-innen { max-width:1360px; margin:auto; display:grid; grid-template-columns:minmax(0, 1.02fr) minmax(0, 1fr); gap:clamp(32px, 6vw, 96px); align-items:end; }
+  .rahmen { --r:clamp(22px, 2.6vw, 36px); position:relative; aspect-ratio:9/10; max-height:86svh; width:100%; border-radius:var(--r); overflow:hidden; touch-action:pan-y; cursor:ew-resize; user-select:none; -webkit-user-select:none; }
+  .rahmen canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .rahmen .nach { clip-path:inset(0 0 0 calc(var(--s, 50) * 1%)); }
+  .linie { position:absolute; top:0; bottom:0; left:calc(var(--s, 50) * 1%); width:3px; margin-left:-1.5px; background:#fff; box-shadow:0 0 18px rgba(0,0,0,.35); pointer-events:none; }
+  .linie b { position:absolute; left:50%; bottom:7%; width:52px; height:52px; margin-left:-26px; border-radius:50%; background:#fff; color:#1d1a18; display:grid; place-items:center; box-shadow:0 6px 20px rgba(0,0,0,.28); }
+  .rahmen input { position:absolute; inset:auto 0 0 0; width:100%; height:1px; opacity:0; pointer-events:none; }
+  .rahmen:has(input:focus-visible) .linie b { outline:3px solid var(--tx); outline-offset:3px; }
+  .marke { position:absolute; top:18px; padding:7px 14px; border-radius:99px; background:rgba(20,14,12,.72); color:#fff; font-size:.875rem; font-weight:600; pointer-events:none; transition:opacity 200ms; }
+  .marke.v { left:18px; } .marke.n { right:18px; }
+  /* Leiste + Innenrundungen oben und unten */
+  .leiste { position:absolute; z-index:2; right:0; top:50%; transform:translateY(-50%); display:grid; gap:8px; padding:8px 0 8px 8px; background:var(--bg); border-radius:28px 0 0 28px; cursor:default; }
+  .leiste::before, .leiste::after { content:""; position:absolute; right:0; width:var(--r); height:var(--r); }
+  .leiste::before { bottom:calc(100% - .5px); background:radial-gradient(circle at 0 0, transparent calc(var(--r) - .5px), var(--bg) var(--r)); }
+  .leiste::after { top:calc(100% - .5px); background:radial-gradient(circle at 0 100%, transparent calc(var(--r) - .5px), var(--bg) var(--r)); }
+  .leiste button { position:relative; width:clamp(52px, 5.4vw, 78px); aspect-ratio:1; border-radius:20px; overflow:hidden; opacity:.55; transition:opacity 200ms; }
+  .leiste button:hover { opacity:.85; } .leiste .an { opacity:1; }
+  .leiste .an::after { content:""; position:absolute; left:20%; right:20%; bottom:8px; height:3px; border-radius:3px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .fall h3 { font-weight:650; font-size:clamp(1.375rem, 2vw, 1.75rem); letter-spacing:-.02em; line-height:1.2; margin-top:clamp(28px, 7vw, 110px); }
+  .fall p { margin-top:12px; max-width:32rem; font-size:1.125rem; min-height:4.5em; }
+  .fall dl { display:grid; grid-template-columns:repeat(3, auto); justify-content:start; gap:4px clamp(24px, 4vw, 56px); margin-top:24px; }
+  .fall dt { font-size:.9375rem; opacity:.78; grid-row:1; } .fall dd { font-weight:650; font-size:1.25rem; font-variant-numeric:tabular-nums; grid-row:2; }
+
+  /* ---------- Preise: aufklappbare Karten, Bild wechselt mit ---------- */
+  .preise { background:#2b0a10; color:#fbeae6; padding:clamp(64px, 8vw, 120px) var(--rand); }
+  .preise-innen { max-width:1360px; margin:auto; }
+  .preise header p { margin-top:18px; font-size:1.125rem; max-width:34rem; opacity:.85; }
+  .preis-raster { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:clamp(20px, 2.6vw, 36px); margin-top:clamp(32px, 5vw, 72px); align-items:stretch; }
+  .karten { display:grid; gap:10px; align-content:start; }
+  .karte { border-radius:26px; background:#43151d; transition:background-color 400ms var(--out), color 300ms; }
+  .karte.auf { background:var(--f); color:var(--t); }
+  .karte > h3 { font:inherit; }
+  .karte > h3 button { width:100%; display:grid; grid-template-columns:1fr auto; gap:2px 16px; align-items:baseline; text-align:left; padding:22px 26px; border-radius:26px; }
+  .karte strong { font-size:1.375rem; font-weight:680; letter-spacing:-.02em; } .karte small { font-size:.9688rem; opacity:.82; grid-column:1; }
+  .karte .preis { font-size:1.375rem; font-weight:680; letter-spacing:-.02em; white-space:nowrap; font-variant-numeric:tabular-nums; } .karte .preis span { font-size:.9375rem; font-weight:400; opacity:.8; letter-spacing:0; }
+  .falte { display:grid; grid-template-rows:0fr; transition:grid-template-rows 480ms var(--out); } .auf .falte { grid-template-rows:1fr; }
+  .falte > div { overflow:hidden; visibility:hidden; transition:visibility 480ms; } .auf .falte > div { visibility:visible; }
+  .falte ul { list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:10px 20px; padding:4px 26px 0; }
+  .falte li { display:flex; gap:10px; } .falte li svg { flex:none; margin-top:6px; }
+  .fuss { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; padding:22px 26px 24px; font-size:.9688rem; }
+  .fuss .btn { margin:0; background:var(--t); color:var(--f); padding:14px 24px; }
+  .preis-bild { position:relative; border-radius:clamp(22px, 2.6vw, 36px); overflow:hidden; min-height:420px; background:var(--f); }
+  .preis-bild canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 500ms; } .preis-bild canvas.an { opacity:1; }
+  .hinweis { margin-top:20px; font-size:.9375rem; opacity:.75; }
+
+  /* ---------- Kontakt: Karte von Hamburg, PLZ zeichnet die Route ---------- */
+  .kontakt { position:relative; background:#16254f; color:#f4f1ea; min-height:min(100svh, 980px); overflow:hidden; display:flex; align-items:center; padding:clamp(64px, 8vw, 120px) var(--rand); }
+  #karte { position:absolute; inset:0; width:100%; height:100%; }
+  .kontakt::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, #16254f 12%, rgba(22,37,79,.86) 34%, rgba(22,37,79,0) 58%); pointer-events:none; }
+  .panel { position:relative; z-index:2; width:min(100%, 520px); }
+  .panel > p { margin-top:18px; font-size:1.125rem; max-width:28rem; }
+  .feld { display:flex; margin-top:30px; padding:6px; border-radius:99px; background:#f4f1ea; color:#16254f; }
+  .feld input { flex:1; min-width:0; border:0; background:none; font:inherit; font-size:1.125rem; color:inherit; padding:0 0 0 22px; outline:0; border-radius:99px; } .feld:focus-within { box-shadow:0 0 0 3px #e6ab35; }
+  .feld input::placeholder, .mehr input::placeholder { color:inherit; opacity:.62; }
+  .senden { min-height:52px; padding:0 26px; border-radius:99px; background:#e6ab35; color:#2e1a02; font-weight:680; transition:transform 160ms var(--out), background-color 160ms; } .senden:active { transform:scale(.97); }
+  @media (hover:hover) { .senden:hover { background:#f3c25a; } }
+  .antwort { min-height:3.2em; margin-top:16px; padding-left:6px; } .antwort b { font-weight:680; }
+  .mehr { display:grid; gap:10px; margin-top:6px; } .mehr[hidden] { display:none; }
+  .mehr label { display:grid; gap:4px; font-size:.9375rem; }
+  .mehr input, .mehr select { font:inherit; font-size:1.0625rem; color:#f4f1ea; background:rgba(12,22,54,.82); border:1.5px solid rgba(244,241,234,.45); border-radius:14px; min-height:52px; padding:0 16px; width:100%; }
+  .mehr option { color:#16254f; } .mehr .senden { margin-top:6px; }
+  .zwei { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  /* ---------- Footer: Wasser läuft ab und gibt den Inhalt frei ---------- */
+  footer { position:relative; min-height:max(100svh, 760px); background:#f6f4ef; color:#0c2543; display:flex; align-items:flex-end; justify-content:center; overflow:hidden; padding:0 var(--rand) clamp(28px, 5vh, 56px); }
+  #ablauf { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; }
+  .f-innen { position:relative; z-index:1; width:min(100%, 780px); }
+  .f-raster { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; margin-top:clamp(28px, 4vw, 52px); padding-top:22px; border-top:2px solid; }
+  .f-raster h3 { font-size:1rem; font-weight:680; margin-bottom:6px; } .f-raster a { display:inline-block; padding:4px 0; text-underline-offset:4px; }
+  .f-ende { margin-top:clamp(28px, 4vw, 52px); font-size:.9375rem; display:flex; flex-wrap:wrap; gap:6px 24px; justify-content:space-between; } .f-ende p { max-width:32rem; }
+  footer h2 { font-size:clamp(4.5rem, 12vw, 11rem); }
+
+  /* ---------- Tablet / Handy ---------- */
+  @media (max-width:1000px) {
+    .faelle-innen { grid-template-columns:minmax(0, 1fr); gap:28px; } .rahmen { max-height:none; }
+    .fall { display:contents; } .fall h2 { order:-1; } .fall h3 { margin-top:0; } .fall p { margin-top:-16px; min-height:0; } .fall dl { margin-top:0; }
+    .preis-raster { grid-template-columns:minmax(0, 1fr); } .preis-bild { order:-1; min-height:0; aspect-ratio:16/11; }
+  }
+  @media (max-width:760px) {
+    .rahmen { width:auto; margin:0 calc(var(--rand) * -1 + 8px); }
+    .leiste { gap:6px; padding:6px 0 6px 6px; border-radius:22px 0 0 22px; } .leiste button { border-radius:16px; }
+    .fall p { font-size:1.0625rem; } .fall dl { gap:4px 22px; } .fall dd { font-size:1.0625rem; }
+    .karte > h3 button { padding:18px 20px; } .karte strong, .karte .preis { font-size:1.1875rem; }
+    .falte ul { grid-template-columns:1fr; padding:2px 20px 0; } .fuss { padding:18px 20px 20px; } .fuss .btn { width:100%; text-align:center; }
+    .f-raster { grid-template-columns:1fr 1fr; } .f-raster > :first-child { grid-column:1/-1; }
+  }
+  @media (max-width:760px), (max-width:1000px) and (orientation:portrait) {
+    .kontakt { align-items:flex-end; min-height:0; padding-top:min(88vw, 46svh); padding-bottom:40px; }
+    .kontakt::after { background:linear-gradient(0deg, #16254f 48%, rgba(22,37,79,.0) 78%); }
+  }
+  @media (max-width:380px) { .zwei { grid-template-columns:1fr; } .senden { padding:0 18px; } }
+  /* Handy quer: Hero kompakter, Sektionen zweispaltig */
+  @media (max-height:520px) and (orientation:landscape) {
+    .hero { min-height:340px; } .nav { height:56px; } .text { bottom:72px; width:50vw; } .text h2 { font-size:clamp(1.75rem, 5vw, 2.75rem); } .text p { display:none; } .hero .btn { margin-top:14px; padding:12px 22px; } .wahl { bottom:10px; }
+    .faelle-innen, .preis-raster { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } .rahmen { margin:0; width:100%; } .fall { display:block; } .fall h3 { margin-top:24px; } .fall p { margin-top:10px; } .fall dl { margin-top:16px; }
+    .preis-bild { order:0; aspect-ratio:auto; min-height:300px; } .falte ul { grid-template-columns:1fr; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none!important; animation:none!important; } }
+</style>
+</head>
+<body>
+<header class="hero" id="hero" aria-label="Leistungen von Kaltwarm">
+  <h1 class="vh">Kaltwarm – Sanitär und Heizung in Hamburg-Winterhude</h1>
+  <!-- Ebenen baut das Script aus BEREICHE -->
+  <canvas id="kette" aria-hidden="true"></canvas>
+  <button id="griff" aria-label="Stöpsel: zur nächsten Leistung schwingen. Pfeil nach unten springt zur nächsten Sektion."></button>
+</header>
+<main>
+<section class="faelle" id="faelle" aria-labelledby="h-faelle">
+  <div class="faelle-innen">
+    <div class="rahmen" id="rahmen">
+      <canvas class="vor" width="900" height="1000" role="img" aria-label="Zustand vorher"></canvas>
+      <canvas class="nach" width="900" height="1000" role="img" aria-label="Zustand nachher"></canvas>
+      <span class="marke v">Vorher</span><span class="marke n">Nachher</span>
+      <div class="linie"><b><svg width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6M17 1l6 6-6 6"/></svg></b></div>
+      <input type="range" id="schieber" min="0" max="100" value="50" aria-label="Vorher und Nachher vergleichen">
+      <div class="leiste" id="leiste" role="group" aria-label="Projekt wählen"></div>
+    </div>
+    <div class="fall" aria-live="polite">
+      <h2 id="h-faelle">Schieben Sie selbst.</h2>
+      <h3 id="f-titel"></h3><p id="f-text"></p>
+      <dl id="f-daten" aria-live="off"></dl>
+    </div>
+  </div>
+</section>
+
+<section class="preise" id="preise" aria-labelledby="h-preise">
+  <div class="preise-innen">
+    <header><h2 id="h-preise">Vorher wissen, was es kostet.</h2><p>Den Rahmen kennen Sie jetzt. Den Festpreis nach einem Termin vor Ort.</p></header>
+    <div class="preis-raster"><div class="karten" id="karten"></div><div class="preis-bild" id="preis-bild" aria-hidden="true"></div></div>
+    <p class="hinweis">Beispielpreise inkl. MwSt. Kaltwarm ist ein fiktiver Betrieb.</p>
+  </div>
+</section>
+
+<section class="kontakt" id="kontakt" aria-labelledby="h-kontakt">
+  <canvas id="karte" role="img" aria-label="Stilisierte Karte von Hamburg mit der Werkstatt in Winterhude"></canvas>
+  <form class="panel" id="formular" novalidate>
+    <h2 id="h-kontakt">Wie weit sind wir weg?</h2>
+    <p>Postleitzahl eingeben, wir zeigen Ihnen die Strecke ab unserer Werkstatt in Winterhude.</p>
+    <div class="feld"><input id="plz" name="plz" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="Ihre PLZ, z. B. 22765" aria-label="Postleitzahl" aria-describedby="antwort"><button class="senden" type="button" id="strecke">Strecke zeigen</button></div>
+    <p class="antwort" id="antwort" role="status"></p>
+    <div class="mehr" id="mehr" hidden>
+      <label>Worum geht es?<select id="anliegen" name="anliegen"><option>Bad</option><option>Heizung</option><option>Wärmepumpe</option><option>Notdienst</option></select></label>
+      <div class="zwei"><label>Name<input id="name" name="name" autocomplete="name"></label><label>Telefon<input id="tel" name="tel" type="tel" autocomplete="tel"></label></div>
+      <button class="senden" type="submit">Rückruf anfordern</button>
+    </div>
+  </form>
+</section>
+</main>
+
+<footer id="footer">
+  <canvas id="ablauf" aria-hidden="true"></canvas>
+  <div class="f-innen">
+    <h2>Läuft.</h2>
+    <div class="f-raster">
+      <div><h3>Kaltwarm</h3>Sanitär und Heizung<br>Musterweg 8, 22301 Hamburg<br><a href="tel:+4940000000">040 000 00 00</a></div>
+      <div><h3>Büro</h3>Mo bis Do 7–17 Uhr<br>Fr 7–14 Uhr<br>Notdienst rund um die Uhr</div>
+      <div><h3>Seite</h3><a href="#faelle">Vorher, nachher</a><br><a href="#preise">Preise</a><br><a href="#kontakt">Kontakt</a></div>
+    </div>
+    <div class="f-ende"><p>Fiktiver Betrieb, Demo von VISYBLE ONE. Namen, Preise, Projekte und Adressen sind erfunden.</p><span><a href="https://visybleone.de/impressum">Impressum</a> · <a href="https://visybleone.de/datenschutz">Datenschutz</a></span></div>
+  </div>
+</footer>
+
+
+<script>
+{
+  'use strict';
+  /* ================= INHALTE ================= */
+  const BEREICHE = [
+    { id:'bad', name:'Bad', f:'#ecaea6', t:'#3b0f16', h:'Ihr neues Bad in zehn Tagen.', p:'Planung, Installation, Fliesen. Ein Ansprechpartner und ein Festpreis, der hält.', b:'Bad planen' },
+    { id:'heizung', name:'Heizung', f:'#e6ab35', t:'#2e1a02', h:'Warm, bevor Sie aufstehen.', p:'Wartung, Reparatur und Austausch. Auch für Anlagen, die andere nicht mehr anfassen.', b:'Wartung buchen' },
+    { id:'pumpe', name:'Wärmepumpe', f:'#a8cfe6', t:'#0c2543', h:'Heizen mit Hamburger Luft.', p:'Wir prüfen zuerst, ob Ihr Haus dafür passt. Und sagen es Ihnen auch, wenn nicht.', b:'Haus prüfen lassen' },
+    { id:'not', name:'Notdienst', f:'#16254f', t:'#f4f1ea', h:'Wasser, wo keins hingehört?', p:'Haupthahn zudrehen, dann anrufen. Wir sind rund um die Uhr erreichbar.', b:'040 000 00 00', tel:1 }
+  ];
+  /* ================= STELLSCHRAUBEN ================= */
+  const STAND_MS = 6500;     // Lesezeit je Bereich
+  const OMEGA = 3.1;         // Pendelfrequenz (rad/s), kleiner = träger
+  const DAEMPF = 1.7;       // Dämpfung, größer = schwingt kürzer nach
+  const ZUG_PX = 90;         // so weit nach unten ziehen, um zur nächsten Sektion zu springen
+
+  const $ = id => document.getElementById(id), hero = $('hero'), griff = $('griff'), kc = $('kette'), kx = kc.getContext('2d');
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rnd = (a, b) => a + Math.random() * (b - a);
+  let FEST = false, SK = 1;                 // FEST: Preisbild rendert immer in der Desktop-Bühne · SK: Schatten-Maßstab
+  const mobil = () => !FEST && innerWidth <= 760;
+
+  /* ================= EBENEN ================= */
+  const E = BEREICHE.map((B, n) => {
+    const el = document.createElement('div'); el.className = 'ebene'; el.style.cssText = `--f:${B.f};--t:${B.t}`;
+    el.innerHTML = `<canvas class="bild"></canvas><canvas class="leben"></canvas>
+      <nav class="nav" aria-label="Hauptnavigation"><a class="brand" href="#hero">Kaltwarm</a>
+        <span class="links"><a href="#faelle">Vorher, nachher</a><a href="#preise">Preise</a><a href="#kontakt">Kontakt</a></span><a class="tel" href="tel:+4940000000" aria-label="Anrufen: 040 000 00 00"><span>040 000 00 00</span><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5h3.6l1.7 4.3-2.2 1.5a11 11 0 0 0 5.6 5.6l1.5-2.2 4.3 1.7V17a1.6 1.6 0 0 1-1.7 1.6A15.4 15.4 0 0 1 1.4 4.2 1.6 1.6 0 0 1 3 2.5z"/></svg></a></nav>
+      <div class="text"><h2>${B.h}</h2><p>${B.p}</p><a class="btn" href="${B.tel ? 'tel:+4940000000' : '#kontakt'}" ${B.tel ? '' : `data-anliegen="${B.name}"`}>${B.b}</a></div>
+      <div class="wahl" role="group" aria-label="Leistung wählen">${BEREICHE.map((b, i) => `<button data-i="${i}" class="${i === n ? 'an' : ''}" ${i === n ? 'aria-current="true"' : ''}>${b.name}${i === n ? '<i></i>' : ''}</button>`).join('')}
+        <button class="pause" aria-label="Automatischen Wechsel anhalten"><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path class="pp" d="M0 0h4v14H0zM8 0h4v14H8z"/></svg></button></div>`;
+    hero.insertBefore(el, kc);
+    return { el, B, bild:el.querySelector('.bild'), leben:el.querySelector('.leben'), teile:[] };
+  });
+  let jetzt = 0, naechste = 1;
+  function rollen() {
+    E.forEach((e, i) => {
+      e.el.classList.toggle('jetzt', i === jetzt); e.el.classList.toggle('naechste', i === naechste && i !== jetzt);
+      e.el.setAttribute('aria-hidden', i !== jetzt);
+      e.el.querySelectorAll('a,button').forEach(a => a.tabIndex = i === jetzt ? 0 : -1);   // klickbar bleibt der sichtbare Streifen trotzdem
+    });
+  }
+
+  /* ================= MALEREI ================= */
+  let W = 0, H = 0, D = 1;
+  const V = (x, x0, y0, x1, y1, st) => { const g = x.createLinearGradient(x0, y0, x1, y1); st.forEach(([p, c]) => g.addColorStop(p, c)); return g; };
+  const CHROM = [[0, '#3c4247'], [.08, '#aeb7bc'], [.2, '#ffffff'], [.32, '#c5cdd1'], [.46, '#5d666c'], [.56, '#2f363b'], [.7, '#98a3a9'], [.86, '#eef2f4'], [1, '#535c62']];
+  const KUPFER = [[0, '#4a2010'], [.08, '#a35c36'], [.24, '#ffd2ae'], [.34, '#e09868'], [.56, '#a85c34'], [.8, '#552710'], [.93, '#7d5648'], [1, '#2a1209']];
+  function vorbereiten(c) { c.width = Math.round(W * D); c.height = Math.round(H * D); const x = c.getContext('2d'); x.setTransform(D, 0, 0, D, 0, 0); return x; }
+  /* Bühne für das Motiv: Desktop rechte Hälfte, Handy obere Hälfte */
+  const buehne = () => mobil() ? { x:0, y:64, w:W, h:H * .42 } : { x:W * .46, y:0, w:W * .54, h:H };
+  const schatten = (x, b, y, c) => { x.shadowColor = c; x.shadowBlur = b * SK; x.shadowOffsetY = y * SK; };
+  const ohne = x => { x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0; };
+  function licht(x, a) { x.fillStyle = V(x, 0, 0, W * .7, H, [[0, `rgba(255,255,255,${a})`], [.5, 'rgba(255,255,255,0)'], [1, `rgba(0,0,0,${a * .55})`]]); x.fillRect(0, 0, W, H); }
+
+  const MALE = {
+    /* Rosa Fliesen, Regendusche, Einhebelmischer */
+    bad(x, S, e) {
+      const q = mobil() ? 58 : clamp(W / 14, 74, 112), g = mobil() ? 2.5 : 4;
+      x.fillStyle = '#f7d3cc'; x.fillRect(0, 0, W, H);                                     // Fuge
+      for (let r = 0, y = -q * .3; y < H; y += q, r++) for (let c = 0, a = -q * .35; a < W; a += q, c++) {
+        const t = Math.sin(r * 7.3 + c * 3.9) * .5;
+        x.fillStyle = '#e9a79e'; x.beginPath(); x.roundRect(a, y, q - g, q - g, 4); x.fill();
+        x.fillStyle = t > 0 ? `rgba(255,255,255,${t * .13})` : `rgba(130,30,40,${-t * .11})`; x.fill();
+        x.fillStyle = V(x, a, y, a + q, y + q, [[0, 'rgba(255,255,255,.40)'], [.16, 'rgba(255,255,255,.07)'], [.72, 'rgba(255,255,255,0)'], [1, 'rgba(120,28,38,.18)']]); x.fill();
+      }
+      licht(x, .18);
+      const kx0 = S.x + S.w * (mobil() ? .42 : .40), br = mobil() ? 210 : clamp(W * .27, 260, 420), ky = mobil() ? S.y + 62 : H * .20, rohr = mobil() ? 13 : 22;
+      schatten(x, 26, 22, 'rgba(90,16,26,.38)');
+      x.fillStyle = V(x, kx0 - rohr / 2, 0, kx0 + rohr / 2, 0, CHROM); x.fillRect(kx0 - rohr / 2, -10, rohr, ky + 10);
+      x.fillStyle = V(x, kx0 - rohr * 1.3, 0, kx0 + rohr * 1.3, 0, CHROM); x.beginPath(); x.roundRect(kx0 - rohr * 1.3, ky - rohr * 1.3, rohr * 2.6, rohr * 1.5, 5); x.fill();
+      const d = mobil() ? 13 : 20;
+      x.fillStyle = V(x, kx0 - br / 2, 0, kx0 + br / 2, 0, [[0, '#565f65'], [.1, '#e9eef0'], [.28, '#ffffff'], [.42, '#9da8ae'], [.6, '#4b545a'], [.74, '#c9d1d5'], [.9, '#f6f8f9'], [1, '#6c767c']]);
+      x.beginPath(); x.roundRect(kx0 - br / 2, ky, br, d, [d * .8, d * .8, 4, 4]); x.fill(); ohne(x);
+      x.fillStyle = 'rgba(30,36,40,.75)'; x.fillRect(kx0 - br / 2 + 5, ky + d - 3, br - 10, 3);
+      e.regen = { x0:kx0 - br / 2 + 12, x1:kx0 + br / 2 - 12, y:ky + d };
+      // Mischer: Rosette mit Hebel
+      const mx = S.x + S.w * (mobil() ? .87 : .83), my = mobil() ? S.y + S.h * .66 : H * .56, R = mobil() ? 34 : clamp(W * .052, 56, 82);
+      schatten(x, 20, 14, 'rgba(90,16,26,.42)');
+      const k = x.createConicGradient(-.6, mx, my);[[0, '#fff'], [.12, '#8d989e'], [.25, '#e6ebed'], [.38, '#5b646a'], [.5, '#f8fafb'], [.63, '#87929a'], [.76, '#dfe5e8'], [.88, '#606a70'], [1, '#fff']].forEach(([p, c]) => k.addColorStop(p, c));
+      x.fillStyle = k; x.beginPath(); x.arc(mx, my, R, 0, 7); x.fill(); ohne(x);
+      x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.5; x.beginPath(); x.arc(mx, my, R - 2, 0, 7); x.stroke();
+      schatten(x, 12, 10, 'rgba(20,10,14,.5)');
+      x.fillStyle = V(x, mx - R * .2, 0, mx + R * .2, 0, CHROM); x.beginPath(); x.roundRect(mx - R * .19, my - R * .2, R * .38, R * 1.65, R * .19); x.fill();
+      x.fillStyle = V(x, mx - R * .4, my - R * .4, mx + R * .4, my + R * .4, [[0, '#fff'], [.5, '#a7b1b7'], [1, '#4f585e']]); x.beginPath(); x.arc(mx, my, R * .42, 0, 7); x.fill(); ohne(x);
+    },
+    /* Röhrenheizkörper, Ton in Ton mit der Wand */
+    heizung(x, S, e) {
+      x.fillStyle = '#e6ab35'; x.fillRect(0, 0, W, H); licht(x, .20);
+      const boden = mobil() ? S.y + S.h + 6 : H * .86;
+      if (!mobil()) { x.fillStyle = V(x, 0, boden, 0, H, [[0, '#a8690f'], [1, '#c98a1e']]); x.fillRect(0, boden, W, H - boden); x.fillStyle = '#f0c05a'; x.fillRect(0, boden - 26, W, 24); x.fillStyle = 'rgba(80,42,0,.35)'; x.fillRect(0, boden - 2, W, 3); }
+      const b = mobil() ? 27 : clamp(W * .036, 40, 58), sp = b * 1.32, y0 = mobil() ? S.y + 24 : H * .20, y1 = boden - (mobil() ? 26 : 74), x0 = S.x + (mobil() ? 30 : W * .035);
+      const ton = [[0, '#8a5206'], [.10, '#c98715'], [.28, '#ffe08e'], [.38, '#f6c353'], [.62, '#d8982a'], [.86, '#965a08'], [1, '#6b3d03']];
+      schatten(x, 40, 26, 'rgba(92,48,0,.55)'); x.fillStyle = '#a86a10';
+      x.beginPath(); x.roundRect(x0, y0 + b * .4, W - x0 + 80, y1 - y0 - b * .8, 20); x.fill(); ohne(x);
+      for (let a = x0; a < W + sp; a += sp) {
+        x.fillStyle = 'rgba(70,36,0,.55)'; x.fillRect(a + b * .86, y0 + b * .5, sp - b * .7, y1 - y0 - b);
+        x.fillStyle = V(x, a, 0, a + b, 0, ton); x.beginPath(); x.roundRect(a, y0, b, y1 - y0, b / 2); x.fill();
+        x.fillStyle = V(x, 0, y0, 0, y1, [[0, 'rgba(255,240,190,.45)'], [.08, 'rgba(255,240,190,0)'], [.9, 'rgba(80,40,0,0)'], [1, 'rgba(80,40,0,.45)']]); x.fill();
+      }
+      for (const yy of [y0 + b * 1.1, y1 - b * 1.9]) {                                       // Sammelrohre
+        schatten(x, 8, 6, 'rgba(80,42,0,.5)'); x.fillStyle = V(x, 0, yy, 0, yy + b * .8, ton); x.fillRect(x0 + b * .5, yy, W, b * .8); ohne(x);
+      }
+      // Thermostatkopf an der linken Seite
+      const ty = y1 - b * 1.5, tx = x0 - (mobil() ? 4 : b * .4), R = mobil() ? 17 : b * .62;
+      schatten(x, 14, 10, 'rgba(80,42,0,.5)');
+      x.fillStyle = V(x, 0, ty - R, 0, ty + R, [[0, '#ffffff'], [.3, '#fbf7ee'], [.7, '#d9d1c0'], [1, '#948b78']]); x.beginPath(); x.roundRect(tx - R * 1.9, ty - R, R * 2.3, R * 2, R * .5); x.fill(); ohne(x);
+      for (let i = 0; i < 7; i++) { x.fillStyle = 'rgba(80,64,36,.28)'; x.fillRect(tx - R * 1.35, ty - R * .82 + i * R * .26, R * 1.6, 1.5); }
+      e.glut = { x0, y0, y1 };
+    },
+    /* Außengerät vor Holzfassade */
+    pumpe(x, S, e) {
+      x.fillStyle = '#a8cfe6'; x.fillRect(0, 0, W, H);
+      const br = mobil() ? 34 : clamp(H * .075, 50, 76);
+      for (let y = 0, i = 0; y < H; y += br, i++) { x.fillStyle = V(x, 0, y, 0, y + br, [[0, 'rgba(255,255,255,.34)'], [.08, 'rgba(255,255,255,.08)'], [.86, 'rgba(20,70,110,.05)'], [.95, 'rgba(12,50,86,.34)'], [1, 'rgba(12,50,86,.12)']]); x.fillRect(0, y, W, br); }
+      licht(x, .16);
+      const gx = S.x + (mobil() ? 34 : W * .03), gy = mobil() ? S.y + 26 : H * .19, gw = W - gx + 60, gh = mobil() ? S.h - 78 : H * .60;
+      schatten(x, 50, 34, 'rgba(10,40,72,.50)');
+      x.fillStyle = V(x, gx, gy, gx + gw * .8, gy + gh, [[0, '#ffffff'], [.4, '#eef2f4'], [1, '#c4cfd7']]); x.beginPath(); x.roundRect(gx, gy, gw, gh, mobil() ? 14 : 24); x.fill(); ohne(x);
+      x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 2; x.stroke();
+      for (const fx of [gx + gw * .1, gx + gw * .7]) { x.fillStyle = V(x, 0, gy + gh, 0, gy + gh + 30, [[0, '#4c5b68'], [1, '#22303c']]); x.fillRect(fx, gy + gh, mobil() ? 30 : 70, mobil() ? 12 : 30); }
+      const R = Math.min(gh * .42, mobil() ? 120 : W * .175), cx = mobil() ? W * .50 : gx + R * 1.22, cy = gy + gh / 2;
+      x.fillStyle = V(x, 0, cy - R, 0, cy + R, [[0, '#0d1c2a'], [1, '#33495b']]); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      x.lineWidth = mobil() ? 4 : 8; x.strokeStyle = V(x, 0, cy - R, 0, cy + R, [[0, '#8a99a5'], [1, '#ffffff']]); x.beginPath(); x.arc(cx, cy, R + 3, 0, 7); x.stroke();
+      const lx = cx + R * 1.3; for (let y = gy + gh * .12, i = 0; y < gy + gh * .88; y += mobil() ? 9 : 17, i++) { x.fillStyle = 'rgba(20,50,76,.30)'; x.fillRect(lx, y, W - lx + 60, mobil() ? 3 : 6); x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(lx, y + (mobil() ? 3 : 6), W - lx + 60, 1.5); }
+      e.luefter = { cx, cy, R };
+    },
+    /* Kupferleitung mit undichter Muffe */
+    not(x, S, e) {
+      x.fillStyle = '#16254f'; x.fillRect(0, 0, W, H);
+      const q = mobil() ? 46 : clamp(W / 17, 64, 92);                                        // Kellerwand: gestrichene Ziegel
+      for (let r = 0, y = 0; y < H; y += q * .52, r++) for (let a = (r % 2 ? -q * .55 : 0) - 10; a < W; a += q * 1.1) {
+        const t = Math.sin(r * 5.1 + a * .7); x.fillStyle = t > 0 ? `rgba(120,150,230,${.03 + t * .035})` : `rgba(0,4,24,${.05 - t * .08})`; x.fillRect(a, y, q * 1.06, q * .48);
+        x.fillStyle = 'rgba(150,180,255,.08)'; x.fillRect(a, y, q * 1.06, 1); x.fillStyle = 'rgba(0,3,18,.35)'; x.fillRect(a, y + q * .47, q * 1.06, 1.5);
+      }
+      const g = x.createRadialGradient(W * .74, H * .3, 0, W * .74, H * .3, W * .6); g.addColorStop(0, 'rgba(110,150,255,.28)'); g.addColorStop(1, 'rgba(4,8,30,.30)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const b = mobil() ? 34 : clamp(W * .05, 52, 80), y = mobil() ? S.y + S.h * .34 : H * .34, vx = mobil() ? W * .20 : S.x + W * .075, mx = mobil() ? W * .56 : S.x + W * .20;
+      const rohrH = (a, w) => { x.fillStyle = V(x, 0, y - b / 2, 0, y + b / 2, KUPFER); x.fillRect(a, y - b / 2, w, b); };
+      schatten(x, 30, 26, 'rgba(0,2,18,.65)');
+      x.fillStyle = V(x, vx - b / 2, 0, vx + b / 2, 0, KUPFER); x.fillRect(vx - b / 2, -10, b, y - b * .4 + 10);
+      rohrH(vx + b * .6, W); ohne(x);
+      // Bogen: Ringsegment mit radialem Verlauf
+      const rr = b * 1.2, ox = vx - b / 2 + rr + b * .0, oy = y - rr + b / 2;
+      const rg = x.createRadialGradient(ox, oy, rr - b, ox, oy, rr); [...KUPFER].forEach(([p, c]) => rg.addColorStop(1 - p, c));
+      x.fillStyle = rg; x.beginPath(); x.arc(ox, oy, rr, Math.PI / 2, Math.PI); x.arc(ox, oy, Math.max(rr - b, 1), Math.PI, Math.PI / 2, true); x.closePath(); x.fill();
+      const muffe = (a, w) => { schatten(x, 12, 8, 'rgba(0,0,0,.5)'); x.fillStyle = V(x, 0, y - b * .60, 0, y + b * .60, KUPFER); x.beginPath(); x.roundRect(a, y - b * .60, w, b * 1.2, 5); x.fill(); ohne(x); x.fillStyle = 'rgba(205,215,225,.55)'; x.fillRect(a - 2, y - b * .52, 3, b * 1.04); x.fillRect(a + w - 1, y - b * .52, 3, b * 1.04); };
+      muffe(ox + 2, b * .5); x.fillStyle = V(x, vx - b * .6, 0, vx + b * .6, 0, KUPFER); x.beginPath(); x.roundRect(vx - b * .6, oy - b * .5, b * 1.2, b * .5, 5); x.fill();
+      muffe(mx, b * 1.5); muffe(mx + b * 6.4, b * 1.2);
+      e.leck = { x:mx + 2, y:y - b * .28, b };
+    }
+  };
+
+  /* ================= LEBEN: Wasser, Lüfter, Wärme ================= */
+  function leben(e, t, dt) {
+    const x = e.lx, id = e.B.id; x.clearRect(0, 0, W, H);
+    if (id === 'bad') {
+      const R = e.regen, boden = mobil() ? H * .5 : H; x.lineCap = 'round';
+      const n = Math.round((R.x1 - R.x0) / (mobil() ? 8 : 11));
+      for (let i = 0; i <= n; i++) {                                                         // jede Düse: perlender Faden
+        const a = R.x0 + i * (R.x1 - R.x0) / n, s = Math.sin(i * 91.7) * .5 + .5, aus = (i / n - .5) * 16;
+        for (let k = 0; k < 7; k++) { const p = (t * (1.05 + s * .3) + k / 7 + s) % 1, y = R.y + p * p * (boden - R.y) * 1.05, l = 10 + p * (mobil() ? 26 : 58);
+          x.strokeStyle = `rgba(255,255,255,${(mobil() ? .8 : .72) * (1 - p * .55) * (mobil() ? 1 - p : 1)})`; x.lineWidth = 1 + s * 1.3; x.beginPath(); x.moveTo(a + aus * p, y); x.lineTo(a + aus * p, y + l); x.stroke(); }
+      }
+    } else if (id === 'heizung') {
+      const G = e.glut, a = .20 + .13 * Math.sin(t * 1.3), g = x.createLinearGradient(0, G.y1, 0, G.y0 - 60);
+      g.addColorStop(0, `rgba(255,74,10,${a * 1.7})`); g.addColorStop(.6, `rgba(255,110,20,${a * .7})`); g.addColorStop(1, 'rgba(255,120,30,0)');
+      x.fillStyle = g; x.fillRect(G.x0, G.y0 - 60, W, G.y1 - G.y0 + 60);                      // Wärme steigt durch die Röhren
+    } else if (id === 'pumpe') {
+      const L = e.luefter; x.save(); x.translate(L.cx, L.cy); x.beginPath(); x.arc(0, 0, L.R - 2, 0, 7); x.clip();
+      x.rotate(t * 3.4);
+      for (let i = 0; i < 5; i++) { x.rotate(Math.PI * 2 / 5); x.fillStyle = V(x, 0, 0, L.R * .5, -L.R, [[0, '#90a5b5'], [.6, '#5b7486'], [1, '#d6e1e8']]); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-L.R * .12, -L.R * .5, L.R * .02, -L.R * .92, L.R * .30, -L.R * .93); x.bezierCurveTo(L.R * .56, -L.R * .74, L.R * .42, -L.R * .28, 0, 0); x.fill(); }
+      x.restore(); x.save(); x.translate(L.cx, L.cy);
+      x.strokeStyle = 'rgba(244,248,250,.92)'; x.lineWidth = mobil() ? 1.6 : 2.6; for (let r = L.R * .30; r < L.R; r += L.R * .10) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }
+      for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.beginPath(); x.moveTo(L.R * .2, 0); x.lineTo(L.R, 0); x.stroke(); }
+      x.fillStyle = V(x, 0, -L.R * .22, 0, L.R * .22, [[0, '#fff'], [1, '#b9c6cf']]); x.beginPath(); x.arc(0, 0, L.R * .22, 0, 7); x.fill(); x.restore();
+    } else {
+      const L = e.leck, k = L.b / 70, neu = e.teile.length < 420 ? Math.ceil(dt * 260) : 0;
+      for (let i = 0; i < neu; i++) { const w = -Math.PI / 2 - .30 + rnd(-.36, .36) * rnd(.3, 1), v = rnd(380, 760) * Math.sqrt(k); e.teile.push({ x:L.x, y:L.y, vx:Math.cos(w) * v, vy:Math.sin(w) * v, r:rnd(.7, 2.6) * Math.max(k, .6) }); }
+      x.lineCap = 'round';
+      e.teile = e.teile.filter(p => { p.vy += 1150 * k * dt; p.x += p.vx * dt; p.y += p.vy * dt; x.strokeStyle = `rgba(214,232,255,${.35 + p.r * .2})`; x.lineWidth = p.r; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); x.stroke(); return p.y < (mobil() ? H * .52 : H + 30); });
+    }
+  }
+
+  /* ================= PENDEL ================= */
+  const P = { ax:0, ay:0, L:0, a:0, v:0, zug:0, max:1, r:40 };       // Aufhängung, Länge, Winkel (links negativ), Geschwindigkeit
+  let phase = 'ruhe', t0 = 0, vonA = 0, vorhang = 0, stand = 0, pause = REDUCE, zieht = null;
+  function layout() {
+    W = hero.clientWidth; H = hero.clientHeight; D = Math.min(devicePixelRatio || 1, mobil() ? 2 : 1.6);
+    const m = mobil(); P.ax = W * (m ? .81 : .735); P.ay = -Math.max(W * .72, 420); const py = m ? H * .36 : H * .60;
+    P.L = py - P.ay; P.r = m ? 32 : 44; P.max = Math.atan((P.ax + 70) / -P.ay) + .02;                 // bis die Kante links oben draußen ist
+    kc.width = W * D; kc.height = H * D; kx.setTransform(D, 0, 0, D, 0, 0); perle = null;
+    SK = D; const S = buehne(); E.forEach(e => { MALE[e.B.id](vorbereiten(e.bild), S, e); e.lx = vorbereiten(e.leben); e.teile = []; });
+    vorhang = 1; bild(0, 0);
+  }
+  /* Punkt auf der Kette: s = 0 Aufhängung … 1 Stöpsel. Kette biegt sich gegen die Bewegung */
+  function punkt(s) {
+    const l = (P.L + P.zug) * s, bieg = clamp(-P.v * P.L * .035, -70, 70) * Math.sin(Math.PI * Math.min(s, 1)) * (s <= 1 ? 1 : 0);
+    return [P.ax + Math.sin(P.a) * l + Math.cos(P.a) * bieg, P.ay + Math.cos(P.a) * l - Math.sin(P.a) * bieg];
+  }
+  function schnitt() {
+    const pts = []; const s0 = -P.ay / (P.L * Math.cos(P.a)) * .9;
+    if (phase === 'zurueck') return 'none';                                                      // alles ist schon neu: ganze Fläche zeigen
+    const off = (1 - vorhang) ** 3;             // 1 → 0: Kante fährt vom rechten Rand an die Kette
+    const dx = off * (W - P.ax + 260);
+    for (let i = 0; i <= 14; i++) { const [a, b] = punkt(s0 + (1 - s0) * i / 14); pts.push(`${(a + dx).toFixed(1)}px ${b.toFixed(1)}px`); }
+    const e = punkt(1), k = Math.tan(P.a), yu = H + 60; pts.push(`${(e[0] + dx + k * (yu - e[1])).toFixed(1)}px ${yu}px`);
+    return `polygon(-3000px -60px, ${pts.join(',')}, -3000px ${yu}px)`;
+  }
+
+  let perle = null, stoepsel = null;
+  function baueSprites() {
+    const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w * D; c.height = h * D; const x = c.getContext('2d'); x.scale(D, D); f(x, w, h); return c; };
+    const pr = mobil() ? 4.2 : 5.6;
+    perle = mk(pr * 2 + 2, pr * 2 + 2, (x, w) => { const c = w / 2, g = x.createRadialGradient(c - pr * .35, c - pr * .4, 0, c, c, pr); g.addColorStop(0, '#fff'); g.addColorStop(.3, '#e4e9ec'); g.addColorStop(.62, '#7f8a91'); g.addColorStop(.85, '#3d464c'); g.addColorStop(1, '#a3adb3'); x.fillStyle = g; x.beginPath(); x.arc(c, c, pr, 0, 7); x.fill(); });
+    perle.pr = pr;
+    const r = P.r; stoepsel = mk(r * 3, r * 3, (x, w) => {
+      const c = w / 2, y = r * .72;                                                              // y = Oberkante Gummi
+      // Ring, an dem die Kette hängt
+      x.lineWidth = r * .11; x.strokeStyle = V(x, c - r * .3, 0, c + r * .3, 0, CHROM); x.beginPath(); x.arc(c, y - r * .32, r * .26, 0, 7); x.stroke();
+      x.fillStyle = V(x, c - r * .2, 0, c + r * .2, 0, CHROM); x.beginPath(); x.roundRect(c - r * .17, y - r * .16, r * .34, r * .24, 3); x.fill();
+      // Gummikörper: Kragen + konischer Schaft
+      const gu = [[0, '#8d8880'], [.12, '#d8d4cb'], [.32, '#ffffff'], [.6, '#efece4'], [.86, '#aaa49a'], [1, '#7a746b']];
+      x.fillStyle = V(x, c - r * .78, 0, c + r * .78, 0, gu); x.beginPath(); x.moveTo(c - r * .78, y + r * .3); x.lineTo(c + r * .78, y + r * .3); x.lineTo(c + r * .60, y + r * 1.12); x.quadraticCurveTo(c, y + r * 1.32, c - r * .60, y + r * 1.12); x.closePath(); x.fill();
+      x.fillStyle = V(x, 0, y + r * .3, 0, y + r * .62, [[0, 'rgba(50,42,34,.55)'], [1, 'rgba(50,42,34,0)']]); x.fill();
+      x.fillStyle = V(x, c - r, 0, c + r, 0, gu); x.beginPath(); x.roundRect(c - r, y, r * 2, r * .36, r * .16); x.fill();
+      x.fillStyle = V(x, c - r, 0, c + r, 0, CHROM); x.beginPath(); x.roundRect(c - r * .62, y - r * .05, r * 1.24, r * .13, 4); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(c - r * .8, y + r * .055, r * 1.2, 1.5);
+    });
+  }
+  function zeichneKette() {
+    if (!perle) baueSprites();
+    kx.clearRect(0, 0, W, H);
+    const len = P.L + P.zug, ab = perle.pr * 2.25, n = Math.floor((len - P.r * .55) / ab), ab0 = Math.max(0, Math.floor((-P.ay * .9) / ab) - 40);
+    kx.lineWidth = perle.pr * .5; kx.strokeStyle = '#59636a'; kx.beginPath(); let erst = 1;
+    const ps = []; for (let i = ab0; i <= n; i++) { const p = punkt(i * ab / len); if (p[1] < -20) continue; ps.push(p); erst ? kx.moveTo(...p) : kx.lineTo(...p); erst = 0; }
+    kx.shadowColor = 'rgba(20,14,20,.30)'; kx.shadowBlur = 7 * D; kx.shadowOffsetX = 5 * D; kx.shadowOffsetY = 7 * D; kx.stroke(); kx.shadowColor = 'transparent';
+    const s = perle.pr * 2 + 2; for (const [a, b] of ps) kx.drawImage(perle, a - s / 2, b - s / 2, s, s);
+    const [ex, ey] = punkt(1); kx.save(); kx.translate(ex, ey); kx.rotate(-P.a - P.v * .05);
+    kx.shadowColor = 'rgba(20,14,20,.38)'; kx.shadowBlur = 24 * D; kx.shadowOffsetX = 10 * D; kx.shadowOffsetY = 20 * D;
+    kx.drawImage(stoepsel, -P.r * 1.5, -P.r * .72, P.r * 3, P.r * 3); kx.restore();
+    griff.style.transform = `translate(${ex}px, ${ey + P.r * .3}px)`;
+  }
+
+  /* ================= ABLAUF ================= */
+  function wische(ziel, anlauf) {
+    if (phase === 'anlauf' || phase === 'wischt') return;
+    if (ziel != null) { if (ziel === jetzt) return; naechste = ziel; rollen(); }
+    if (REDUCE) { jetzt = naechste; naechste = (jetzt + 1) % E.length; rollen(); stand = 0; bild(0, 0); return; }
+    vorhang = 1; vonA = P.a; t0 = performance.now(); phase = anlauf ? 'anlauf' : 'wischt';
+  }
+  const io = p => p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+  function pendel(now, dt) {
+    const a0 = P.a;
+    if (zieht) { /* Winkel setzt der Zeiger */ }
+    else if (phase === 'anlauf') { const p = Math.min((now - t0) / 480, 1); P.a = vonA + (.085 - vonA) * io(p); if (p === 1) { vonA = P.a; t0 = now; phase = 'wischt'; } }
+    else if (phase === 'wischt') {
+      const d = 1000 * clamp((vonA + P.max) / (P.max + .085), .45, 1), p = Math.min((now - t0) / d, 1);
+      P.a = vonA + (-P.max - vonA) * (vonA > 0 ? io(p) : 1 - (1 - p) ** 2.4);
+      if (p === 1) { jetzt = naechste; naechste = (jetzt + 1) % E.length; phase = 'zurueck'; stand = 0; rollen(); P.a = -P.max; P.v = 0; return; }
+    } else {
+      P.v += (-OMEGA * OMEGA * Math.sin(P.a) - DAEMPF * P.v) * dt; P.a += P.v * dt;             // freies Pendel
+      if (phase === 'ruhe') P.v += Math.sin(now / 900) * .0016;                                    // lebt minimal weiter
+      if (phase === 'zurueck' && P.a > -.03) { phase = 'ruhe'; vorhang = 0; }                       // Kette ist da: nächster Bereich fährt an sie heran
+      P.zug += (0 - P.zug) * Math.min(1, dt * 14);
+      return;
+    }
+    P.v = clamp((P.a - a0) / Math.max(dt, .001), -4, 4);
+  }
+  function bild(now, dt) {
+    const c = schnitt(); E.forEach((e, i) => { e.el.style.clipPath = i === jetzt ? c : 'none'; });
+    E[naechste].el.style.visibility = phase === 'zurueck' ? 'hidden' : '';
+    zeichneKette();
+    for (const i of new Set(phase === 'zurueck' ? [jetzt] : [jetzt, naechste])) leben(E[i], now / 1000, dt);
+    const lauf = E[jetzt].el.querySelector('.an i'); lauf.style.setProperty('--lauf', clamp(stand / STAND_MS, 0, 1).toFixed(3));
+  }
+  let raf = 0, letzte = 0, sichtbar = true;
+  function tick(now) {
+    raf = requestAnimationFrame(tick); const dt = Math.min((now - letzte) / 1000, 1 / 30); letzte = now;
+    pendel(now, dt); vorhang = Math.min(1, vorhang + dt * 1.5);
+    if (phase === 'ruhe' && !zieht && !pause && !hero.querySelector('.btn:hover, :focus-visible')) { stand += dt * 1000; if (stand > STAND_MS) wische(null, true); }
+    bild(now, dt);
+  }
+  const start = () => { if (!raf && sichtbar && !document.hidden && !REDUCE) { letzte = performance.now(); raf = requestAnimationFrame(tick); } };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+
+  /* ================= BEDIENUNG ================= */
+  const lage = e => { const r = hero.getBoundingClientRect(), dx = e.clientX - r.left - P.ax, dy = e.clientY - r.top - P.ay; return { w:Math.atan2(dx, dy), l:Math.hypot(dx, dy) }; };
+  griff.addEventListener('pointerdown', e => { if (phase === 'wischt' || phase === 'anlauf' || phase === 'zurueck') return; const l = lage(e); vorhang = 1; zieht = { dw:P.a - l.w, dl:l.l, t:0 }; griff.setPointerCapture(e.pointerId); });
+  griff.addEventListener('pointermove', e => { if (!zieht) return; const l = lage(e), a = P.a, n = performance.now(); P.a = clamp(l.w + zieht.dw, -P.max, .2); const z = l.l - zieht.dl; P.zug = z > 0 ? z * .75 : z * .15; if (n > zieht.t) { zieht.v = (P.a - a) / Math.max((n - zieht.t) / 1000, .004); zieht.t = n; } zieht.bewegt = (zieht.bewegt || 0) + Math.abs(P.a - a) + Math.abs(z) * .0001; });
+  const los = () => {
+    if (!zieht) return; const z = zieht; zieht = null; P.v = clamp(z.v || 0, -4, 4);
+    if (P.zug > ZUG_PX * .75 && Math.abs(P.a) < .22) { $('faelle').scrollIntoView({ behavior:REDUCE ? 'auto' : 'smooth' }); return; }
+    if (P.a < -P.max * .22 || P.v < -1.1) wische(null, false);
+    else if ((z.bewegt || 0) < .01) wische(null, true);                                            // nur angetippt
+  };
+  griff.addEventListener('pointerup', los); griff.addEventListener('pointercancel', () => { zieht = null; });
+  griff.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); $('faelle').scrollIntoView({ behavior:'smooth' }); } else if (['Enter', ' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); wische(null, true); } });
+  hero.addEventListener('click', e => {
+    const b = e.target.closest('.wahl button'); if (!b) return;
+    if (b.classList.contains('pause')) { pause = !pause; E.forEach(x => { x.el.querySelector('.pp').setAttribute('d', pause ? 'M1 0l11 7L1 14z' : 'M0 0h4v14H0zM8 0h4v14H8z'); x.el.querySelector('.pause').setAttribute('aria-label', pause ? 'Automatischen Wechsel starten' : 'Automatischen Wechsel anhalten'); }); }
+    else wische(+b.dataset.i, true);
+  });
+
+  rollen();
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    layout(); start();
+    new IntersectionObserver(e => { sichtbar = e[0].isIntersecting; sichtbar ? start() : stop(); }).observe(hero);
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+    let bw = innerWidth, bh = innerHeight, rt;                                                    // URL-Leiste am Handy löst keinen Neuaufbau aus
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === bw && Math.abs(innerHeight - bh) < 140) return; bw = innerWidth; bh = innerHeight; layout(); }, 150); });
+  });
+
+  /* =====================================================================
+     FALLBEISPIELE – gezeichnete Räume, 900 × 1000 Einheiten.
+     Vorher/Nachher teilen sich dieselben Maße, dadurch sitzt der Schieber exakt.
+     ===================================================================== */
+  const zufall = s => () => (s = (s * 16807) % 2147483647) / 2147483647;          // fester Zufall: gleiche Flecken bei jedem Laden
+  const kasten = (x, a, b, w, h, r, f) => { x.fillStyle = f; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); };
+  const rohrV = (x, a, y, b, h, st) => { x.fillStyle = V(x, a - b / 2, 0, a + b / 2, 0, st); x.fillRect(a - b / 2, y, b, h); };
+  const rohrH = (x, a, y, w, b, st) => { x.fillStyle = V(x, 0, y - b / 2, 0, y + b / 2, st); x.fillRect(a, y - b / 2, w, b); };
+  const fleck = (x, a, b, r, c, k) => { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, `rgba(${c},${k})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); };
+  const STAHL = [[0, '#3b3a38'], [.2, '#a8a49c'], [.36, '#d2cec5'], [.6, '#7f7a72'], [1, '#33312e']];
+  const ROST = [[0, '#2c170d'], [.2, '#8a4f2c'], [.36, '#bd7a4c'], [.6, '#6d3a1e'], [1, '#26130a']];
+  function fliesen(x, q, fuge, farbe, h, dekor) {
+    x.fillStyle = fuge; x.fillRect(0, 0, 900, h);
+    for (let r = 0, y = h - Math.ceil(h / q) * q; y < h; y += q, r++) for (let c = 0, a = 0; a < 900; a += q, c++) {
+      const t = Math.sin(r * 7.3 + c * 3.9); kasten(x, a, y, q - 4, q - 4, 3, farbe);
+      x.fillStyle = t > 0 ? `rgba(255,255,255,${t * .07})` : `rgba(60,20,10,${-t * .08})`; x.fill();
+      x.fillStyle = V(x, a, y, a + q, y + q, [[0, 'rgba(255,255,255,.34)'], [.18, 'rgba(255,255,255,.05)'], [1, 'rgba(70,20,16,.14)']]); x.fill();
+      if (dekor && (r * 3 + c * 5) % 11 === 0) { x.fillStyle = 'rgba(112,62,24,.62)'; for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(a + q / 2 + Math.cos(k * 1.257) * q * .17, y + q / 2 + Math.sin(k * 1.257) * q * .17, q * .15, q * .10, k * 1.257, 0, 7); x.fill(); } x.fillStyle = '#d8a04a'; x.beginPath(); x.arc(a + q / 2, y + q / 2, q * .08, 0, 7); x.fill(); }
+    }
+  }
+  const RAUM = {
+    bad(x, neu) {
+      const Z = zufall(neu ? 7 : 11);
+      if (neu) fliesen(x, 100, '#f7d3cc', '#e9a79e', 800); else fliesen(x, 75, '#7d6a50', '#c3a878', 800, true);
+      // Boden
+      if (neu) { x.fillStyle = '#efe6df'; x.fillRect(0, 800, 900, 200); for (let i = 0; i < 620; i++) { x.fillStyle = ['#c4766c', '#8f9aa0', '#ffffff', '#6b2a33', '#d9b8a4'][Z() * 5 | 0]; x.beginPath(); x.ellipse(Z() * 900, 806 + Z() * 194, 2 + Z() * 7, 1.5 + Z() * 4, Z() * 3, 0, 7); x.fill(); } }
+      else { x.fillStyle = '#5b4632'; x.fillRect(0, 800, 900, 200); for (let y = 800; y < 1000; y += 25) for (let a = 0; a < 900; a += 25) kasten(x, a, y, 22, 22, 2, ['#8d6b48', '#7a5a3a', '#99785399'.slice(0, 7), '#6d4f33'][Z() * 4 | 0]); }
+      x.fillStyle = V(x, 0, 790, 0, 850, [[0, 'rgba(40,16,10,.42)'], [1, 'rgba(40,16,10,0)']]); x.fillRect(0, 800, 900, 60);
+      // Dusche rechts
+      if (neu) {
+        schatten(x, 24, 18, 'rgba(90,16,26,.35)'); rohrV(x, 748, -10, 18, 172, CHROM); kasten(x, 640, 160, 216, 17, [14, 14, 4, 4], V(x, 640, 0, 856, 0, [[0, '#565f65'], [.12, '#e9eef0'], [.3, '#fff'], [.46, '#9da8ae'], [.62, '#4b545a'], [.8, '#f0f3f5'], [1, '#6c767c']])); ohne(x);
+        x.lineCap = 'round'; for (let i = 0; i < 190; i++) { const a = 652 + Z() * 192, y = 184 + Z() * 590; x.strokeStyle = `rgba(255,255,255,${.7 - y / 1500})`; x.lineWidth = 1 + Z() * 1.6; x.beginPath(); x.moveTo(a, y); x.lineTo(a, y + 16 + Z() * 34); x.stroke(); }
+        const g = x.createConicGradient(-.6, 748, 470);[[0, '#fff'], [.15, '#8d989e'], [.3, '#e6ebed'], [.42, '#5b646a'], [.55, '#f8fafb'], [.7, '#87929a'], [.85, '#dfe5e8'], [1, '#fff']].forEach(([p, c]) => g.addColorStop(p, c));
+        schatten(x, 16, 10, 'rgba(90,16,26,.4)'); x.fillStyle = g; x.beginPath(); x.arc(748, 470, 40, 0, 7); x.fill(); kasten(x, 740, 462, 16, 66, 8, V(x, 740, 0, 756, 0, CHROM)); ohne(x);
+        x.fillStyle = V(x, 590, 0, 900, 0, [[0, 'rgba(255,255,255,.34)'], [.12, 'rgba(255,255,255,.10)'], [.5, 'rgba(255,255,255,.20)'], [1, 'rgba(255,255,255,.06)']]); x.fillRect(590, 60, 310, 748); x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(588, 60, 5, 748); x.fillRect(588, 57, 312, 4);
+      } else {
+        schatten(x, 10, 6, 'rgba(30,16,4,.4)'); rohrH(x, 575, 92, 330, 14, STAHL); ohne(x);
+        for (let i = 0; i < 11; i++) { const a = 590 + i * 29; x.fillStyle = V(x, a, 0, a + 29, 0, [[0, '#7f9384'], [.35, '#c9d6c6'], [.6, '#a7b8a5'], [1, '#71846f']]); x.beginPath(); x.moveTo(a, 96); x.lineTo(a + 30, 96); x.lineTo(a + 32, 838 - (i % 3) * 7); x.lineTo(a - 2, 846 - (i % 2) * 9); x.fill(); }
+        for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(166,82,50,.34)'; x.beginPath(); x.arc(610 + (i % 7) * 44, 150 + (i / 7 | 0) * 170 + (i % 2) * 60, 15, 0, 7); x.fill(); }
+        x.fillStyle = V(x, 0, 640, 0, 846, [[0, 'rgba(58,48,20,0)'], [1, 'rgba(58,48,20,.55)']]); x.fillRect(588, 640, 312, 208);
+      }
+      // Spiegel + Licht
+      if (neu) { fleck(x, 300, 300, 330, '255,240,214', .75); schatten(x, 26, 18, 'rgba(90,16,26,.4)'); x.fillStyle = V(x, 160, 150, 440, 450, [[0, '#f7e4df'], [.45, '#cfb7b4'], [.46, '#e9d3cf'], [1, '#b08f8e']]); x.beginPath(); x.arc(300, 300, 150, 0, 7); x.fill(); ohne(x); x.lineWidth = 8; x.strokeStyle = '#fff8ea'; x.stroke(); }
+      else { schatten(x, 14, 12, 'rgba(30,16,4,.5)'); kasten(x, 170, 170, 260, 240, 6, '#d8cdb4'); ohne(x); x.fillStyle = V(x, 180, 180, 420, 400, [[0, '#a7aa9a'], [.5, '#7e8274'], [1, '#5f6256']]); x.fillRect(182, 206, 116, 192); x.fillRect(302, 206, 116, 192); kasten(x, 190, 178, 220, 18, 9, '#f4efc8'); fleck(x, 300, 190, 190, '240,232,170', .35); fleck(x, 190, 392, 60, '70,50,20', .6); }
+      // Waschtisch
+      if (neu) {
+        schatten(x, 14, 10, 'rgba(90,16,26,.4)'); kasten(x, 286, 498, 28, 24, 6, V(x, 286, 0, 314, 0, CHROM)); kasten(x, 291, 512, 18, 46, 7, V(x, 291, 0, 309, 0, CHROM)); kasten(x, 344, 492, 34, 34, 17, V(x, 344, 492, 378, 526, [[0, '#fff'], [1, '#69737a']]));
+        schatten(x, 40, 34, 'rgba(60,10,18,.5)'); kasten(x, 110, 612, 380, 130, 10, V(x, 0, 612, 0, 742, [[0, '#5c1a25'], [1, '#3a0d15']])); ohne(x); x.fillStyle = 'rgba(255,200,190,.18)'; x.fillRect(110, 676, 380, 2); kasten(x, 270, 688, 60, 6, 3, '#e8b7ae'); kasten(x, 270, 630, 60, 6, 3, '#e8b7ae');
+        kasten(x, 92, 570, 416, 50, [10, 10, 22, 22], V(x, 0, 570, 0, 620, [[0, '#ffffff'], [.6, '#f3efec'], [1, '#c9beb9']]));
+        kasten(x, 140, 520, 34, 52, 8, '#7fa39a'); x.strokeStyle = '#3f6b4c'; x.lineWidth = 5; x.lineCap = 'round';[[-26, -70], [4, -96], [28, -64]].forEach(([a, b]) => { x.beginPath(); x.moveTo(157, 522); x.quadraticCurveTo(157 + a * .3, 480, 157 + a, 522 + b); x.stroke(); x.fillStyle = '#4e8160'; x.beginPath(); x.ellipse(157 + a, 516 + b, 10, 22, a / 60, 0, 7); x.fill(); });
+      } else {
+        rohrV(x, 230, 560, 14, 60, STAHL); rohrV(x, 372, 560, 14, 60, ROST); schatten(x, 26, 20, 'rgba(30,16,4,.5)');
+        x.fillStyle = V(x, 245, 0, 355, 0, [[0, '#8f7746'], [.35, '#e6d19c'], [1, '#927a49']]); x.beginPath(); x.moveTo(262, 650); x.lineTo(338, 650); x.lineTo(356, 826); x.lineTo(244, 826); x.fill();
+        x.fillStyle = V(x, 0, 566, 0, 670, [[0, '#f0dfae'], [.4, '#dcc58c'], [1, '#a88e57']]); x.beginPath(); x.moveTo(134, 566); x.lineTo(466, 566); x.bezierCurveTo(470, 640, 410, 672, 300, 672); x.bezierCurveTo(190, 672, 130, 640, 134, 566); x.fill(); ohne(x);
+        for (const a of [246, 354]) { rohrV(x, a, 530, 16, 38, STAHL); kasten(x, a - 24, 520, 48, 12, 6, V(x, 0, 520, 0, 532, STAHL)); kasten(x, a - 6, 506, 12, 38, 5, V(x, a - 6, 0, a + 6, 0, STAHL)); }
+        x.fillStyle = 'rgba(112,58,18,.5)'; x.beginPath(); x.moveTo(296, 590); x.quadraticCurveTo(300, 640, 291, 668); x.lineTo(306, 668); x.quadraticCurveTo(306, 630, 303, 590); x.fill();
+        x.strokeStyle = 'rgba(44,28,12,.75)'; x.lineWidth = 2; x.beginPath(); x.moveTo(40, 300); x.lineTo(74, 352); x.lineTo(62, 402); x.lineTo(98, 470); x.lineTo(90, 520); x.stroke();
+        fleck(x, 90, 770, 180, '52,46,16', .5); fleck(x, 540, 800, 160, '52,46,16', .5); fleck(x, 20, 40, 260, '44,34,16', .45); x.fillStyle = 'rgba(58,40,14,.16)'; x.fillRect(0, 0, 900, 1000);
+      }
+    },
+    heizung(x, neu) {
+      const Z = zufall(5);
+      x.fillStyle = neu ? '#e6ab35' : '#b5ab93'; x.fillRect(0, 0, 900, 1000);
+      if (!neu) { for (let a = 0; a < 900; a += 90) { x.fillStyle = a / 90 % 2 ? 'rgba(120,100,62,.18)' : 'rgba(255,250,230,.07)'; x.fillRect(a, 0, 90, 850); x.fillStyle = 'rgba(94,76,44,.34)'; x.fillRect(a, 0, 3, 850); } }
+      else { x.fillStyle = V(x, 0, 0, 900, 900, [[0, 'rgba(255,240,190,.35)'], [.6, 'rgba(255,240,190,0)'], [1, 'rgba(100,50,0,.18)']]); x.fillRect(0, 0, 900, 1000); }
+      // Fenster: derselbe Winterabend
+      schatten(x, 20, 12, 'rgba(60,34,4,.4)'); kasten(x, 180, -30, 540, 400, 6, neu ? '#fffaf0' : '#cfc6ae'); ohne(x);
+      for (const a of [212, 462]) { x.fillStyle = V(x, 0, 0, 0, 340, [[0, '#24407a'], [.6, '#6f93c4'], [1, '#cfdcec']]); x.fillRect(a, 0, 226, 336); }
+      x.save(); x.beginPath(); x.rect(212, 0, 226, 336); x.rect(462, 0, 226, 336); x.clip(); x.fillStyle = '#1b2f58';[[200, 210, 90], [290, 180, 110], [400, 230, 120], [520, 190, 80], [600, 220, 110]].forEach(([a, y, w], i) => { x.fillRect(a, y, w, 200); x.fillStyle = '#ffd98a'; for (let k = 0; k < 4; k++) if ((i + k) % 3) x.fillRect(a + 14 + (k % 2) * 36, y + 24 + (k / 2 | 0) * 40, 14, 20); x.fillStyle = '#1b2f58'; });
+      x.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { x.beginPath(); x.arc(212 + Z() * 476, Z() * 336, 1 + Z() * 2.6, 0, 7); x.fill(); }
+      if (!neu) { x.fillStyle = V(x, 0, 60, 0, 336, [[0, 'rgba(225,232,238,.18)'], [1, 'rgba(232,238,242,.88)']]); x.fillRect(212, 0, 476, 336); for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(70,100,140,.5)'; x.fillRect(216 + Z() * 460, 120 + Z() * 60, 2.5, 60 + Z() * 130); } } x.restore();
+      schatten(x, 18, 16, 'rgba(60,34,4,.45)'); kasten(x, 140, 362, 620, 30, 5, neu ? '#fffaf0' : '#d8cfb8'); ohne(x);
+      // Heizkörper: gleiche Lage
+      const y0 = 452, y1 = 806, x0 = 170, x1 = 730;
+      if (!neu) { fleck(x, 450, 430, 380, '60,44,18', .42); fleck(x, 180, 820, 240, '70,40,12', .5); }
+      schatten(x, 34, 24, neu ? 'rgba(92,48,0,.55)' : 'rgba(40,26,8,.55)'); kasten(x, x0 + 14, y0 + 26, x1 - x0 - 28, y1 - y0 - 52, 14, neu ? '#a86a10' : '#4a4030'); ohne(x);
+      const ton = neu ? [[0, '#8a5206'], [.10, '#c98715'], [.28, '#ffe08e'], [.38, '#f6c353'], [.62, '#d8982a'], [.86, '#965a08'], [1, '#6b3d03']] : [[0, '#574e3a'], [.14, '#9e9374'], [.32, '#e4dbbc'], [.5, '#c3b892'], [.8, '#7b7052'], [1, '#453d2c']];
+      const b = neu ? 44 : 34, sp = neu ? 58 : 47;
+      for (let a = x0; a < x1 - b * .6; a += sp) {
+        kasten(x, a, y0, b, y1 - y0, b / 2, V(x, a, 0, a + b, 0, ton));
+        if (!neu) for (let k = 0; k < 4; k++) if (Z() > .35) { x.fillStyle = `rgba(${Z() > .5 ? '122,60,24' : '92,42,16'},${.45 + Z() * .4})`; x.beginPath(); x.ellipse(a + Z() * b, y0 + (Z() > .5 ? 300 + Z() * 50 : Z() * 340), 3 + Z() * 10, 5 + Z() * 22, 0, 0, 7); x.fill(); }
+      }
+      if (neu) { for (const y of [y0 + 50, y1 - 66]) rohrH(x, x0 + 20, y + 16, x1 - x0 - 50, 32, ton); x.fillStyle = V(x, 0, y0, 0, y1, [[0, 'rgba(255,80,10,.05)'], [1, 'rgba(255,74,10,.42)']]); x.fillRect(x0, y0, x1 - x0 - 6, y1 - y0); fleck(x, 450, 640, 480, '255,150,40', .30); }
+      // Ventil + Zuleitung
+      rohrV(x, 128, 776, 18, 130, neu ? CHROM : ROST); rohrH(x, 120, 776, 60, 18, neu ? CHROM : ROST);
+      schatten(x, 12, 8, 'rgba(60,34,4,.5)'); if (neu) { kasten(x, 70, 746, 66, 58, 16, V(x, 0, 746, 0, 804, [[0, '#fff'], [.4, '#f7f1e4'], [1, '#a59b86']])); } else { kasten(x, 84, 752, 48, 46, 8, '#5f3a24'); for (let i = 0; i < 5; i++) { x.fillStyle = '#2c170d'; x.fillRect(88 + i * 9, 752, 3, 46); } } ohne(x);
+      // Leiste + Boden
+      kasten(x, 0, 846, 900, 30, 0, neu ? '#fffaf0' : '#9c9079'); x.fillStyle = neu ? '#a8690f' : '#5f5038'; x.fillRect(0, 876, 900, 124);
+      for (let i = 0; i < 4; i++) { x.fillStyle = neu ? 'rgba(60,30,0,.3)' : 'rgba(20,12,0,.4)'; x.fillRect(0, 906 + i * 30, 900, 2); x.fillRect((i * 330 + 120) % 900, 876 + i * 30, 2, 30); }
+      if (!neu) { fleck(x, 140, 950, 150, '26,16,6', .6); x.fillStyle = 'rgba(50,38,16,.12)'; x.fillRect(0, 0, 900, 1000); }
+      else { // Teppichkante mit Socken-warmem Licht
+        x.fillStyle = V(x, 0, 876, 0, 1000, [[0, 'rgba(255,190,90,.35)'], [1, 'rgba(255,190,90,0)']]); x.fillRect(100, 876, 700, 124); }
+    },
+    pumpe(x, neu) {
+      const Z = zufall(neu ? 3 : 9), f = neu ? '#a8cfe6' : '#9fa39c';
+      x.fillStyle = f; x.fillRect(0, 0, 900, 840);
+      for (let y = 0; y < 840; y += 60) { x.fillStyle = V(x, 0, y, 0, y + 60, [[0, 'rgba(255,255,255,.34)'], [.08, 'rgba(255,255,255,.06)'], [.86, 'rgba(20,50,80,.05)'], [.95, 'rgba(12,40,70,.38)'], [1, 'rgba(12,40,70,.12)']]); x.fillRect(0, y, 900, 60); if (!neu) for (let k = 0; k < 7; k++) { x.fillStyle = `rgba(74,70,56,${.05 + Z() * .16})`; x.fillRect(Z() * 900, y, 20 + Z() * 120, 56); } }
+      // Fenster links oben
+      schatten(x, 16, 10, 'rgba(10,30,50,.4)'); kasten(x, 90, 70, 250, 290, 6, neu ? '#ffffff' : '#c9c6ba'); ohne(x); x.fillStyle = V(x, 110, 90, 320, 340, [[0, '#27466b'], [.5, '#5d83a8'], [.51, '#7ea1c0'], [1, '#34557a']]); x.fillRect(112, 92, 206, 246); x.fillStyle = neu ? '#fff' : '#c9c6ba'; x.fillRect(209, 92, 12, 246); if (neu) { x.fillStyle = 'rgba(255,214,140,.75)'; x.fillRect(112, 92, 97, 246); }
+      // Fallrohr rechts, bleibt
+      schatten(x, 12, 8, 'rgba(10,30,50,.4)'); rohrV(x, 838, -10, 34, 860, neu ? [[0, '#6e7c88'], [.3, '#f4f7f9'], [.6, '#a9b6c0'], [1, '#56636f']] : STAHL); ohne(x);
+      if (neu) {
+        schatten(x, 40, 30, 'rgba(10,40,72,.5)'); kasten(x, 170, 440, 590, 360, 24, V(x, 170, 440, 700, 800, [[0, '#fff'], [.4, '#eef2f4'], [1, '#c4cfd7']])); ohne(x);
+        const cx = 366, cy = 620, R = 148; x.fillStyle = V(x, 0, cy - R, 0, cy + R, [[0, '#0d1c2a'], [1, '#33495b']]); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill(); x.lineWidth = 7; x.strokeStyle = '#f7fafb'; x.stroke();
+        x.save(); x.translate(cx, cy); for (let i = 0; i < 5; i++) { x.rotate(1.2566); x.fillStyle = '#7f98a9'; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-18, -74, 3, -136, 44, -138); x.bezierCurveTo(82, -110, 62, -40, 0, 0); x.fill(); } x.lineWidth = 2.4; x.strokeStyle = 'rgba(244,248,250,.92)'; for (let r = 44; r < R; r += 15) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); } x.fillStyle = '#eef3f6'; x.beginPath(); x.arc(0, 0, 32, 0, 7); x.fill(); x.restore();
+        for (let y = 480; y < 760; y += 18) { x.fillStyle = 'rgba(20,50,76,.3)'; x.fillRect(560, y, 170, 6); x.fillStyle = '#fff'; x.fillRect(560, y + 6, 170, 1.5); }
+        for (const a of [220, 640]) kasten(x, a, 800, 74, 44, 2, V(x, 0, 800, 0, 844, [[0, '#4c5b68'], [1, '#22303c']]));
+      } else { // alter Ölkessel-Abzug und Tank
+        fleck(x, 640, 180, 260, '18,16,12', .8); schatten(x, 18, 14, 'rgba(14,14,10,.55)'); rohrV(x, 640, 190, 66, 330, ROST); kasten(x, 594, 172, 92, 26, 6, V(x, 594, 0, 686, 0, ROST)); for (const y of [270, 420]) kasten(x, 600, y, 80, 14, 3, V(x, 600, 0, 680, 0, STAHL));
+        schatten(x, 34, 26, 'rgba(14,14,10,.6)'); kasten(x, 170, 510, 590, 292, 60, V(x, 0, 510, 0, 802, [[0, '#7d857b'], [.25, '#a9b0a2'], [.6, '#6c7468'], [1, '#3a4038']])); ohne(x);
+        for (const a of [330, 600]) { x.fillStyle = 'rgba(20,24,18,.5)'; x.fillRect(a, 512, 5, 288); } x.save(); x.beginPath(); x.roundRect(170, 510, 590, 292, 60); x.clip(); for (let i = 0; i < 70; i++) { const a = 170 + Z() * 590, y = 520 + Z() * 90; x.fillStyle = `rgba(${Z() > .5 ? '134,68,28' : '92,44,18'},${.16 + Z() * .34})`; x.fillRect(a, y, 3 + Z() * 12, 40 + Z() * 210); } x.restore();
+        kasten(x, 400, 486, 76, 34, 6, V(x, 400, 0, 476, 0, STAHL)); for (const a of [230, 650]) kasten(x, a, 796, 54, 48, 2, '#30332c');
+      }
+      // Kies + Kübelpflanze
+      x.fillStyle = neu ? '#c9cfd2' : '#77746a'; x.fillRect(0, 840, 900, 160); const K = zufall(21); for (let i = 0; i < 900; i++) { const c = K(); x.fillStyle = neu ? `rgba(${c > .5 ? '255,255,255' : '92,108,120'},.5)` : `rgba(${c > .5 ? '150,144,128' : '38,36,28'},.5)`; x.beginPath(); x.ellipse(K() * 900, 844 + K() * 156, 4 + K() * 9, 3 + K() * 5, 0, 0, 7); x.fill(); }
+      x.fillStyle = V(x, 0, 836, 0, 880, [[0, 'rgba(8,20,30,.5)'], [1, 'rgba(8,20,30,0)']]); x.fillRect(0, 840, 900, 44);
+      if (!neu) { fleck(x, 420, 910, 230, '12,10,8', .75); x.strokeStyle = '#6d7048'; x.lineWidth = 4; for (let i = 0; i < 34; i++) { const a = 20 + Z() * 860; x.beginPath(); x.moveTo(a, 880); x.quadraticCurveTo(a + Z() * 20 - 10, 850, a + Z() * 50 - 25, 800 + Z() * 40); x.stroke(); } }
+      else { x.fillStyle = '#ecaea6'; x.beginPath(); x.moveTo(44, 800); x.lineTo(150, 800); x.lineTo(136, 916); x.lineTo(58, 916); x.fill(); for (let i = 0; i < 46; i++) { const w = -Math.PI / 2 + (Z() - .5) * 2.3, l = 50 + Z() * 92; x.fillStyle = ['#2f6b4b', '#3f8159', '#54996c'][i % 3]; x.save(); x.translate(97 + Math.cos(w) * l * .72, 796 + Math.sin(w) * l); x.rotate(w + 1.57); x.beginPath(); x.ellipse(0, 0, 11, 26, 0, 0, 7); x.fill(); x.restore(); } }
+    },
+    not(x, neu) {
+      const Z = zufall(17), hell = neu;
+      x.fillStyle = hell ? '#2b4488' : '#4b4a48'; x.fillRect(0, 0, 900, 860);
+      for (let r = 0, y = 0; y < 860; y += 50, r++) for (let a = (r % 2 ? -52 : 0); a < 900; a += 104) { const t = Z(); kasten(x, a, y, 100, 46, 2, hell ? '#3252a0' : '#6b6258'); x.fillStyle = t > .5 ? `rgba(255,255,255,${(t - .5) * .14})` : `rgba(0,0,10,${(.5 - t) * .3})`; x.fill(); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(a, y, 100, 2); }
+      if (hell) fleck(x, 620, 200, 560, '150,185,255', .5); else { x.fillStyle = 'rgba(16,14,14,.34)'; x.fillRect(0, 0, 900, 860); }
+      const st = neu ? KUPFER : ROST, b = 50, y = 330;
+      if (!neu) { x.fillStyle = V(x, 0, 330, 0, 860, [[0, 'rgba(8,10,16,.75)'], [1, 'rgba(8,10,16,.45)']]); x.beginPath(); x.moveTo(400, 340); x.bezierCurveTo(330, 480, 380, 640, 280, 860); x.lineTo(700, 860); x.bezierCurveTo(600, 660, 650, 480, 570, 340); x.fill(); }
+      schatten(x, 26, 22, 'rgba(0,2,18,.6)'); rohrV(x, 170, -10, b, 880, st); rohrH(x, 170, y, 740, b, st); rohrV(x, 730, y, b, 540, st); ohne(x);
+      const muffe = (a, q, w, h, c) => { schatten(x, 12, 8, 'rgba(0,0,0,.5)'); kasten(x, a - w / 2, q - h / 2, w, h, 6, w > h ? V(x, 0, q - h / 2, 0, q + h / 2, c || st) : V(x, a - w / 2, 0, a + w / 2, 0, c || st)); ohne(x); };
+      muffe(170, y, 64, 100); muffe(226, y, 44, 64); muffe(730, y + 40, 64, 60); muffe(690, y, 44, 64);
+      if (neu) {
+        muffe(480, y, 118, 72, CHROM); kasten(x, 470, y - 84, 20, 56, 4, V(x, 470, 0, 490, 0, CHROM)); schatten(x, 10, 8, 'rgba(0,0,0,.5)'); kasten(x, 390, y - 100, 180, 24, 12, V(x, 0, y - 100, 0, y - 76, [[0, '#ff8a76'], [.4, '#e0402c'], [1, '#8d1c10']])); ohne(x);
+        // Wasserzähler
+        muffe(170, 600, 78, 40); schatten(x, 24, 18, 'rgba(0,2,18,.6)'); x.fillStyle = V(x, 100, 530, 240, 670, [[0, '#ffd2ae'], [.5, '#b5683c'], [1, '#552710']]); x.beginPath(); x.arc(170, 600, 78, 0, 7); x.fill(); ohne(x); x.fillStyle = '#fdfbf4'; x.beginPath(); x.arc(170, 600, 60, 0, 7); x.fill(); x.fillStyle = '#16254f'; x.fillRect(128, 584, 84, 26); x.fillStyle = '#fff'; x.font = '600 20px "Host Grotesk", sans-serif'; x.textAlign = 'center'; x.fillText('0 0 3 1 7', 170, 604); x.strokeStyle = '#d13a28'; x.lineWidth = 4; x.beginPath(); x.moveTo(170, 634); x.lineTo(186, 622); x.stroke();
+        muffe(730, 640, 60, 34, CHROM);
+      } else {
+        for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(${Z() > .5 ? '196,104,48' : '50,22,10'},${.2 + Z() * .4})`; const h = Z() > .5; x.beginPath(); x.ellipse(h ? 180 + Z() * 720 : (Z() > .5 ? 170 : 730) + (Z() - .5) * 42, h ? y + (Z() - .5) * 42 : Z() * 850, 3 + Z() * 14, 2 + Z() * 7, 0, 0, 7); x.fill(); }
+        // Notflicken aus Klebeband
+        for (let i = 0; i < 6; i++) { x.save(); x.translate(430 + i * 20, y); x.rotate((i % 2 ? .10 : -.12)); kasten(x, -16, -34, 34, 68, 2, i % 2 ? '#a9aba6' : '#8d8f8a'); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(-16, -34, 3, 68); x.restore(); }
+        x.lineCap = 'round'; for (let i = 0; i < 240; i++) { const w = 1.57 + (Z() - .5) * 1.7, l = Z(); const px = 486 + Math.cos(w) * l * 300, py = y + 30 + Math.sin(w) * l * 90 + l * l * 420; x.strokeStyle = `rgba(216,232,250,${.75 - l * .45})`; x.lineWidth = 1 + Z() * 3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(w) * 10, py + 10 + l * 26); x.stroke(); }
+      }
+      x.fillStyle = neu ? '#a9b3c9' : '#3d3a37'; x.fillRect(0, 860, 900, 140); x.fillStyle = V(x, 0, 856, 0, 900, [[0, 'rgba(0,4,20,.5)'], [1, 'rgba(0,4,20,0)']]); x.fillRect(0, 860, 900, 40);
+      if (!neu) { x.fillStyle = V(x, 0, 880, 0, 1000, [[0, '#54616e'], [1, '#8fa3b4']]); x.beginPath(); x.ellipse(480, 950, 400, 52, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(235,244,252,.65)'; x.lineWidth = 3; for (const r of [40, 84, 140]) { x.beginPath(); x.ellipse(486, 938, r, r * .15, 0, 0, 7); x.stroke(); } }
+    }
+  };
+  const FAELLE = [
+    { b:0, t:'Bad in Winterhude, 6 m²', x:'Gleicher Grundriss, alles andere neu: Leitungen, Fliesen, bodengleiche Dusche. Die Familie hat in der Zeit oben geduscht.', d:['9 Tage', '16.400 €', '2 Leute'] },
+    { b:1, t:'Altbauwohnung in Barmbek', x:'Sieben Heizkörper getauscht, Anlage gespült und eingestellt. Seitdem wird auch das letzte Zimmer warm.', d:['3 Tage', '7.900 €', '7 Heizkörper'] },
+    { b:2, t:'Reihenhaus in Volksdorf', x:'Öltank raus, Wärmepumpe rein. Vorher haben wir geprüft, ob die vorhandenen Heizkörper reichen. Sie reichen.', d:['5 Tage', '26.800 €', '128 m²'] },
+    { b:3, t:'Rohrbruch in Eppendorf', x:'Anruf um 22:40 Uhr. Nachts abgedichtet, am nächsten Tag den ganzen Strang im Keller erneuert.', d:['31 Minuten', '1.940 €', '11 m Leitung'] }
+  ];
+  const FTON = [['#f9e3df', '#3b0f16'], ['#f8e6bf', '#2e1a02'], ['#dcebf5', '#0c2543'], ['#ccd6f1', '#16254f']];
+  const DT = ['Dauer', 'Festpreis', 'Umfang'];
+  const rahmen = $('rahmen'), schieber = $('schieber'), leiste = $('leiste'), vor = rahmen.querySelector('.vor'), nach = rahmen.querySelector('.nach');
+  const gemalt = {};
+  function raum(id, neu) {                                                          // einmal malen, dann aus dem Speicher
+    const k = id + neu; if (gemalt[k]) return gemalt[k];
+    const c = document.createElement('canvas'), f = 1.3; c.width = 900 * f; c.height = 1000 * f; const x = c.getContext('2d'); x.scale(f, f);
+    const alt = SK; SK = f; RAUM[id](x, neu); SK = alt; return gemalt[k] = c;
+  }
+  const kopie = (ziel, q) => { ziel.width = q.width; ziel.height = q.height; ziel.getContext('2d').drawImage(q, 0, 0); };
+  leiste.innerHTML = FAELLE.map((f, i) => `<button data-i="${i}" aria-label="${f.t}"><canvas width="160" height="160"></canvas></button>`).join('');
+  /* Zahlen zählen hoch, sobald sie ins Bild kommen. Verlassen sie das Bild, stehen sie wieder auf 0
+     und zählen beim nächsten Reinscrollen erneut – egal aus welcher Richtung. */
+  const ZAEHL_MS = 1300, daten = $('f-daten'); let zahlen = [], zaehlt = 0, datenDa = false;
+  const zahlSetzen = p => zahlen.forEach(z => { z.el.textContent = z.vor + Math.round(z.n * p).toLocaleString('de-DE') + z.nach; });
+  function zahlenBereit() {
+    cancelAnimationFrame(zaehlt);
+    zahlen = [...daten.querySelectorAll('dd')].map(el => { el.style.minWidth = ''; const m = el.textContent.match(/^(\D*)([\d.]+)(.*)$/); el.style.minWidth = Math.ceil(el.getBoundingClientRect().width) + 'px'; return { el, vor:m[1], n:+m[2].replace(/\./g, ''), nach:m[3] }; });   // Endbreite halten, sonst wandern die Spalten
+    if (REDUCE) return; zahlSetzen(0); if (datenDa) zahlenLos();
+  }
+  function zahlenLos() {
+    cancelAnimationFrame(zaehlt); const t = performance.now();
+    zaehlt = requestAnimationFrame(function s(n) { const p = clamp((n - t) / ZAEHL_MS, 0, 1); zahlSetzen(1 - (1 - p) ** 3); if (p < 1) zaehlt = requestAnimationFrame(s); });
+  }
+  if (!REDUCE) new IntersectionObserver(e => { const x = e[e.length - 1]; if (x.isIntersecting && x.intersectionRatio >= .6) { if (!datenDa) { datenDa = true; zahlenLos(); } } else if (!x.isIntersecting) { datenDa = false; cancelAnimationFrame(zaehlt); zahlSetzen(0); } }, { threshold:[0, .6] }).observe(daten);
+
+  let fallAn = -1;
+  function zeigeFall(i) {
+    if (i === fallAn) return; fallAn = i; const f = FAELLE[i], B = BEREICHE[f.b];
+    kopie(vor, raum(B.id, false)); kopie(nach, raum(B.id, true));
+    const s = $('faelle').style; s.setProperty('--bg', FTON[f.b][0]); s.setProperty('--tx', FTON[f.b][1]);
+    $('f-titel').textContent = f.t; $('f-text').textContent = f.x; $('f-daten').innerHTML = f.d.map((v, k) => `<dt>${DT[k]}</dt><dd>${v}</dd>`).join(''); zahlenBereit();
+    leiste.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('an', k === i); b.setAttribute('aria-pressed', k === i); });
+    fahre(82, 50);
+  }
+  function setzeS(v) { v = clamp(v, 0, 100); rahmen.style.setProperty('--s', v); schieber.value = v; rahmen.querySelector('.v').style.opacity = v < 24 ? 0 : 1; rahmen.querySelector('.n').style.opacity = v > 76 ? 0 : 1; }
+  let fahrt = 0; function fahre(von, bis) { cancelAnimationFrame(fahrt); if (REDUCE) return setzeS(bis); const t = performance.now(); (function s(n) { const p = clamp((n - t) / 1100, 0, 1); setzeS(von + (bis - von) * (1 - (1 - p) ** 4)); if (p < 1) fahrt = requestAnimationFrame(s); })(t); }
+  let sz = false; const sx = e => { const r = rahmen.getBoundingClientRect(); setzeS((e.clientX - r.left) / r.width * 100); };
+  rahmen.addEventListener('pointerdown', e => { if (e.target.closest('.leiste')) return; cancelAnimationFrame(fahrt); sz = true; rahmen.setPointerCapture(e.pointerId); if (e.pointerType === 'mouse') sx(e); });
+  rahmen.addEventListener('pointermove', e => { if (sz) sx(e); });
+  for (const n of ['pointerup', 'pointercancel']) rahmen.addEventListener(n, e => { if (sz && n === 'pointerup') sx(e); sz = false; });
+  schieber.addEventListener('input', () => setzeS(+schieber.value));
+  leiste.addEventListener('click', e => { const b = e.target.closest('button'); if (b) zeigeFall(+b.dataset.i); });
+  setzeS(50);
+
+  /* ================= PREISE ================= */
+  const PREISE = [
+    { k:'Komplettbad bis 8 m²', p:'14.900 €', l:['Planung mit 3D-Ansicht', 'Abriss und Entsorgung', 'Leitungen und Fliesen', 'Ein Ansprechpartner'], z:'Etwa 10 Arbeitstage', b:'Bad planen' },
+    { k:'Wartung einer Gasheizung', p:'149 €', l:['Reinigung und Messung', 'Kleinteile inklusive', 'Protokoll für den Schornsteinfeger', 'Erinnerung im nächsten Jahr'], z:'Etwa 90 Minuten', b:'Wartung buchen' },
+    { k:'Einfamilienhaus, vor Förderung', p:'24.000 €', l:['Heizlast wird berechnet', 'Hilfe beim Förderantrag', 'Alte Anlage kommt raus', 'Einstellung im ersten Winter'], z:'3 bis 5 Tage Einbau', b:'Haus prüfen lassen' },
+    { k:'Anfahrt und erste Stunde', p:'160 €', l:['Rund um die Uhr', 'Preis vor Beginn genannt', 'Fotos für die Versicherung', 'Danach je 15 Minuten'], z:'Meist in unter einer Stunde da', b:'040 000 00 00' }
+  ];
+  const karten = $('karten'), pbild = $('preis-bild'), HAKEN = '<svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 6.5l4 4 9-9"/></svg>';
+  karten.innerHTML = PREISE.map((q, i) => { const B = BEREICHE[i]; return `<div class="karte" style="--f:${B.f};--t:${B.t}"><h3><button aria-expanded="false" aria-controls="pf${i}" data-i="${i}"><strong>${B.name}</strong><span class="preis"><span>ab</span> ${q.p}</span><small>${q.k}</small></button></h3>
+    <div class="falte" id="pf${i}"><div><ul>${q.l.map(t => `<li>${HAKEN}${t}</li>`).join('')}</ul><div class="fuss"><span>${q.z}</span><a class="btn" ${B.tel ? 'href="tel:+4940000000"' : `href="#kontakt" data-anliegen="${B.name}"`}>${q.b}</a></div></div></div></div>`; }).join('');
+  /* Bild = Ausschnitt der Hero-Bühne in fester Größe 1440 × 900, bleibt animiert */
+  const PB = BEREICHE.map(B => ({ B, teile:[], c:null })); let preisAn = 0, preisDa = false;
+  function alsBuehne(fn) { const m = [W, H, SK]; W = 1440; H = 900; FEST = true; fn(); [W, H, SK] = m; FEST = false; }
+  function maleNurPreis(i) {
+    const e = PB[i]; if (e.c) return; const mk = () => { const c = document.createElement('canvas'); c.width = 1000; c.height = 1125; pbild.append(c); const x = c.getContext('2d'); x.setTransform(1.25, 0, 0, 1.25, -640 * 1.25, 0); return x; };
+    alsBuehne(() => { SK = 1.25; const x = mk(); e.c = x.canvas; MALE[e.B.id](x, buehne(), e); e.lx = mk(); });
+  }
+  function zeigePreis(i) {
+    preisAn = i; maleNurPreis(i); pbild.style.setProperty('--f', BEREICHE[i].f);
+    karten.querySelectorAll('.karte').forEach((k, n) => { k.classList.toggle('auf', n === i); k.querySelector('button').setAttribute('aria-expanded', n === i); });
+    PB.forEach((e, n) => { if (e.c) for (const c of [e.c, e.lx.canvas]) c.classList.toggle('an', n === i); }); if (REDUCE) preisBild(0, .02);
+  }
+  const preisBild = (now, dt) => alsBuehne(() => leben(PB[preisAn], now / 1000, dt));
+  karten.addEventListener('click', e => { const b = e.target.closest('h3 button'); if (b) zeigePreis(+b.dataset.i); });
+
+  /* Anliegen aus Hero/Preisen ins Formular übernehmen */
+  document.addEventListener('click', e => { const a = e.target.closest('[data-anliegen]'); if (a) { $('anliegen').value = a.dataset.anliegen; $('mehr').hidden = false; } });
+
+  /* =====================================================================
+     KARTE – Hamburg aus echten Koordinaten, Straßen stilisiert.
+     Route: kürzester Weg über das Hauptstraßennetz (Dijkstra).
+     ===================================================================== */
+  const ORT = { // Name: Breite, Länge, PLZ
+    Werkstatt:[53.592, 10.003, ''], Winterhude:[53.589, 10.024, '22299 22301 22303'], Eppendorf:[53.591, 9.984, '20249 20251'], Barmbek:[53.603, 10.043, '22305 22307 22309'], Uhlenhorst:[53.572, 10.024, '22081 22083 22085 22087'],
+    Eilbek:[53.567, 10.050, '22089'], Wandsbek:[53.574, 10.082, '22041 22043 22045 22047 22049'], Hamm:[53.554, 10.057, '20535 20537 20539 22111 22119'], Billstedt:[53.541, 10.104, '22113 22115 22117'], Innenstadt:[53.5515, 9.997, '20095 20097 20099 20354 20355 20457 20459'],
+    'St. Pauli':[53.556, 9.963, '20357 20359'], Eimsbüttel:[53.574, 9.958, '20144 20146 20148 20149 20253 20255 20257 20259'], Altona:[53.551, 9.935, '22763 22765 22767 22769'], Bahrenfeld:[53.561, 9.900, '22605 22607 22761'], Blankenese:[53.562, 9.815, '22587 22589 22609'],
+    Stellingen:[53.593, 9.925, '22523 22525 22527 22529 22547 22549'], Niendorf:[53.620, 9.950, '22453 22455 22457 22459'], Alsterdorf:[53.614, 10.014, '22297 22337'], Langenhorn:[53.647, 10.012, '22335 22339 22415 22417 22419'], Bramfeld:[53.615, 10.080, '22175 22177 22179'],
+    Rahlstedt:[53.602, 10.155, '22143 22145 22147 22149'], Volksdorf:[53.650, 10.130, '22359 22391 22393 22395 22397 22399'], Wilhelmsburg:[53.503, 10.002, '21107 21109'], Harburg:[53.460, 9.983, '21073 21075 21077 21079 21129 21147 21149'], Bergedorf:[53.489, 10.212, '21029 21031 21033 21035 21037 21039'] };
+  const WEGE = 'Werkstatt-Winterhude Werkstatt-Eppendorf Werkstatt-Alsterdorf Winterhude-Barmbek Winterhude-Uhlenhorst Eppendorf-Eimsbüttel Eppendorf-Stellingen Eppendorf-Innenstadt Eppendorf-Alsterdorf Eimsbüttel-St._Pauli Eimsbüttel-Stellingen Eimsbüttel-Altona St._Pauli-Altona St._Pauli-Innenstadt Altona-Bahrenfeld Bahrenfeld-Blankenese Bahrenfeld-Stellingen Stellingen-Niendorf Niendorf-Langenhorn Alsterdorf-Langenhorn Alsterdorf-Barmbek Barmbek-Bramfeld Barmbek-Eilbek Barmbek-Wandsbek Uhlenhorst-Innenstadt Uhlenhorst-Eilbek Eilbek-Wandsbek Eilbek-Hamm Innenstadt-Hamm Hamm-Billstedt Billstedt-Bergedorf Billstedt-Wandsbek Wandsbek-Rahlstedt Wandsbek-Bramfeld Bramfeld-Volksdorf Rahlstedt-Volksdorf Langenhorn-Volksdorf Innenstadt-Wilhelmsburg Wilhelmsburg-Harburg'.split(' ').map(s => s.replaceAll('_', ' ').split('-'));
+  const km = (b, l) => [(l - 10.003) * 66.06, (53.592 - b) * 111.2];                   // km relativ zur Werkstatt
+  const NZ = zufall(42), OK = Object.fromEntries(Object.entries(ORT).map(([n, [b, l]]) => [n, km(b, l)])), KANTEN = WEGE.map(([a, b]) => {
+    const A = OK[a], B = OK[b], q = (NZ() - .5) * .22, nx = -(B[1] - A[1]) * q, ny = (B[0] - A[0]) * q, pts = [];
+    for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t, mx = (A[0] + B[0]) / 2 + nx * 2, my = (A[1] + B[1]) / 2 + ny * 2; pts.push([u * u * A[0] + 2 * u * t * mx + t * t * B[0], u * u * A[1] + 2 * u * t * my + t * t * B[1]]); }
+    return { a, b, pts, l:pts.reduce((s, p, i) => i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0) }; });
+  const LL = s => s.split(' ').map(p => km(...p.split(',').map(Number)));
+  const ELBE = LL('53.575,9.60 53.560,9.72 53.551,9.80 53.542,9.87 53.543,9.93 53.5425,9.968 53.540,9.995 53.532,10.022 53.524,10.05 53.500,10.062 53.472,10.075 53.445,10.12 53.41,10.20 53.39,10.32'), SUED = LL('53.472,10.075 53.470,10.03 53.474,9.99 53.482,9.95 53.505,9.915 53.540,9.878'), ALSTERFLUSS = LL('53.578,10.003 53.588,9.993 53.597,9.995 53.606,10.008 53.614,10.024 53.632,10.050 53.648,10.085 53.672,10.100 53.70,10.10');
+  const ALSTER = LL('53.5580,10.0010 53.5595,10.0100 53.5650,10.0160 53.5720,10.0145 53.5775,10.0090 53.5795,10.0030 53.5755,9.9990 53.5690,9.9995 53.5620,9.9975'), BINNEN = LL('53.5540,9.9915 53.5565,9.9965 53.5545,9.9990 53.5522,9.9945'), PARKS = ['53.601,10.007 53.6015,10.026 53.596,10.033 53.592,10.016', '53.633,10.036 53.629,10.075 53.618,10.066 53.619,10.032', '53.590,9.880 53.589,9.905 53.578,9.902 53.577,9.882', '53.562,9.980 53.561,9.988 53.555,9.984 53.553,9.975', '53.560,10.165 53.572,10.200 53.548,10.210 53.540,10.170'].map(LL);
+  const NETZ = Object.keys(OK).flatMap((n, k) => { const [a, b] = OK[n], w = NZ() * 1.5, L = []; for (let i = -9; i <= 9; i++) for (const q of [0, 1]) { const r = 2.1, o = i * .24 + (NZ() - .5) * .09, h = Math.sqrt(Math.max(r * r - o * o, 0)) * (.55 + NZ() * .45), c = Math.cos(w + q * 1.57), s = Math.sin(w + q * 1.57); if (NZ() > .82) continue; L.push([a - s * o - c * h, b + c * o - s * h, a - s * o + c * h, b + c * o + s * h]); } return L; });
+  const kc2 = $('karte'), mx = kc2.getContext('2d'); const cam = { x:1, y:2, z:40 }, soll = { x:1, y:2, z:40 }; let route = null, rp = 0, kLauf = 0, KW = 0, KH = 0, KD = 1;
+  const stapel = () => matchMedia('(max-width:760px), (max-width:1000px) and (orientation:portrait)').matches;   // Karte oben, Formular unten
+  function freiraum() { return stapel() ? { x:24, y:40, w:KW - 48, h:Math.min(innerWidth * .82, innerHeight * .43) - 40 } : { x:Math.max(KW * .46, 560), y:90, w:KW - Math.max(KW * .46, 560) - 80, h:KH - 180 }; }
+  function passe(pts, sofort) {                                                        // Kamera: alle Punkte in den freien Bereich
+    const F = freiraum(), X = pts.map(p => p[0]), Y = pts.map(p => p[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y);
+    const z = clamp(Math.min(F.w / (b - a + .6), F.h / (d - c + .6)), 12, stapel() ? 90 : 150); soll.z = z; soll.x = (a + b) / 2 - (F.x + F.w / 2 - KW / 2) / z; soll.y = (c + d) / 2 - (F.y + F.h / 2 - KH / 2) / z;
+    if (sofort || REDUCE) Object.assign(cam, soll); karteLos();
+  }
+  const zug = (P, zu) => { mx.beginPath(); P.forEach((p, i) => i ? mx.lineTo(p[0], p[1]) : mx.moveTo(p[0], p[1])); if (zu) mx.closePath(); };
+  const weich = P => { mx.beginPath(); mx.moveTo(...P[0]); for (let i = 1; i < P.length - 1; i++) mx.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); mx.lineTo(...P[P.length - 1]); };
+  function maleKarte() {
+    const z = cam.z, px = 1 / z; mx.setTransform(KD, 0, 0, KD, 0, 0); mx.fillStyle = '#16254f'; mx.fillRect(0, 0, KW, KH);
+    mx.setTransform(KD * z, 0, 0, KD * z, KD * (KW / 2 - cam.x * z), KD * (KH / 2 - cam.y * z)); mx.lineCap = mx.lineJoin = 'round';
+    mx.strokeStyle = 'rgba(150,175,240,.17)'; mx.lineWidth = 1 * px; mx.beginPath(); for (const l of NETZ) { mx.moveTo(l[0], l[1]); mx.lineTo(l[2], l[3]); } mx.stroke();
+    const rund = p => { mx.beginPath(); const n = p.length; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], q = p[(i + 2) % n]; if (!i) mx.moveTo(...m); mx.quadraticCurveTo(b[0], b[1], (b[0] + q[0]) / 2, (b[1] + q[1]) / 2); } mx.fill(); };
+    mx.fillStyle = '#1f3a5e'; PARKS.forEach(rund);
+    mx.strokeStyle = 'rgba(160,185,245,.40)'; mx.lineWidth = Math.max(2.4 * px, .05); for (const k of KANTEN) { zug(k.pts); mx.stroke(); }
+    mx.strokeStyle = mx.fillStyle = '#4c7fb4'; mx.lineWidth = .62; weich(ELBE); mx.stroke(); mx.lineWidth = .42; weich(SUED); mx.stroke(); mx.lineWidth = .09; weich(ALSTERFLUSS); mx.stroke();
+    mx.lineWidth = .16; rund(ALSTER); mx.stroke(); mx.lineWidth = .06; rund(BINNEN); mx.stroke();
+    // Brücken: Straßen über dem Wasser dünn nachziehen
+    mx.strokeStyle = 'rgba(205,220,255,.55)'; mx.lineWidth = 1.6 * px; for (const k of KANTEN) if (/Wilhelmsburg|Innenstadt-U|Uhlenhorst-Innen/.test(k.a + '-' + k.b)) { zug(k.pts); mx.stroke(); }
+    let kopf = null; if (route) { const ziel = route.l * rp; let s = 0; const T = [route.pts[0]]; for (let i = 1; i < route.pts.length; i++) { const a = route.pts[i - 1], b = route.pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s + d >= ziel) { const t = d ? (ziel - s) / d : 0; T.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); break; } s += d; T.push(b); } kopf = T[T.length - 1]; mx.strokeStyle = '#16254f'; mx.lineWidth = 11 * px; zug(T); mx.stroke(); mx.strokeStyle = '#f2b63c'; mx.lineWidth = 5 * px; mx.stroke(); }
+    mx.setTransform(KD, 0, 0, KD, 0, 0); const S = p => [(p[0] - cam.x) * z + KW / 2, (p[1] - cam.y) * z + KH / 2];
+    mx.textAlign = 'center'; mx.font = '500 13px "Host Grotesk", sans-serif'; const belegt = [S(OK.Werkstatt)]; const nz = route && route.ziel;
+    for (const n in OK) { if (n === 'Werkstatt' || n === nz) continue; const p = S(OK[n]); p[1] += 18; if (belegt.some(q => Math.abs(q[0] - p[0]) < 82 && Math.abs(q[1] - p[1]) < 24) || (nz && Math.hypot(p[0] - S(OK[nz])[0], p[1] - S(OK[nz])[1]) < 50)) continue; belegt.push(p); mx.lineWidth = 4; mx.strokeStyle = 'rgba(18,30,66,.9)'; mx.strokeText(n, ...p); mx.fillStyle = 'rgba(214,224,250,.86)'; mx.fillText(n, ...p); }
+    const w = S(OK.Werkstatt); mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(...w, 11, 0, 7); mx.fill(); mx.fillStyle = '#16254f'; mx.beginPath(); mx.arc(...w, 4.5, 0, 7); mx.fill();
+    mx.font = '680 15px "Host Grotesk", sans-serif'; mx.lineWidth = 5; mx.strokeStyle = '#16254f'; mx.strokeText('Kaltwarm', w[0], w[1] - 20); mx.fillStyle = '#fff'; mx.fillText('Kaltwarm', w[0], w[1] - 20);
+    if (kopf) { const p = S(kopf); if (rp < 1) { mx.fillStyle = '#f2b63c'; mx.beginPath(); mx.arc(...p, 7, 0, 7); mx.fill(); } else { mx.fillStyle = '#f2b63c'; mx.beginPath(); mx.arc(p[0], p[1] - 24, 13, Math.PI * .85, Math.PI * .15); mx.lineTo(...p); mx.fill(); mx.fillStyle = '#16254f'; mx.beginPath(); mx.arc(p[0], p[1] - 25, 5, 0, 7); mx.fill(); mx.strokeText(nz, p[0], p[1] + 20); mx.fillStyle = '#fff'; mx.fillText(nz, p[0], p[1] + 20); } }
+  }
+  function karteLos() { if (!kLauf) kLauf = requestAnimationFrame(function s() { let mehr = false; for (const k of ['x', 'y', 'z']) { const d = soll[k] - cam[k]; cam[k] += d * .09; if (Math.abs(d) > .002 * (k === 'z' ? cam.z : 1)) mehr = true; } if (route && rp < 1) { rp = REDUCE ? 1 : Math.min(1, rp + 1 / 90); mehr = true; } maleKarte(); kLauf = mehr ? requestAnimationFrame(s) : 0; }); }
+  function karteGroesse() { KW = $('kontakt').clientWidth; KH = $('kontakt').clientHeight; KD = Math.min(devicePixelRatio || 1, 2); kc2.width = KW * KD; kc2.height = KH * KD; passe(route ? route.pts : [OK.Altona, OK.Barmbek, OK.Alsterdorf, OK.Innenstadt], true); }
+  function suche(ziel) {
+    const D0 = { Werkstatt:0 }, vorg = {}, offen = new Set(Object.keys(OK)); while (offen.size) { let n = null; for (const k of offen) if (D0[k] != null && (n == null || D0[k] < D0[n])) n = k; if (n == null || n === ziel) break; offen.delete(n); for (const k of KANTEN) { const m = k.a === n ? k.b : k.b === n ? k.a : null; if (m && (D0[m] == null || D0[n] + k.l < D0[m])) { D0[m] = D0[n] + k.l; vorg[m] = [n, k]; } } }
+    const T = []; for (let n = ziel; n !== 'Werkstatt';) { const [v, k] = vorg[n]; T.unshift(k.a === v ? k.pts : [...k.pts].reverse()); n = v; } return { ziel, pts:T.flat(), l:D0[ziel] };
+  }
+  function zeigeStrecke() {
+    const v = $('plz').value.trim(), a = $('antwort'), n = Object.keys(ORT).find(k => ORT[k][2] && ORT[k][2].includes(v));
+    if (!/^\d{5}$/.test(v)) { a.textContent = 'Bitte fünf Ziffern eingeben.'; $('plz').focus(); return; }
+    if (!n) { a.innerHTML = 'Das liegt außerhalb unseres Gebiets. Rufen Sie trotzdem an: <a href="tel:+4940000000">040 000 00 00</a>'; route = null; karteGroesse(); return; }
+    route = suche(n); rp = 0; const k = route.l * 1.12; a.innerHTML = `<b>${n}: rund ${k.toFixed(1).replace('.', ',')} km, etwa ${Math.round(k / 24 * 60 + 3)} Minuten.</b> Die Anfahrt kostet Sie bei einem Auftrag nichts.`; $('mehr').hidden = false;
+    requestAnimationFrame(() => { karteMass(); passe(route.pts); if (stapel()) { $('plz').blur(); $('kontakt').scrollIntoView({ behavior:REDUCE ? 'auto' : 'smooth' }); } });
+  }
+  function karteMass() { const h = $('kontakt').clientHeight; if (Math.abs(h - KH) > 1) { KH = h; kc2.height = KH * KD; } }   // Formular klappt auf → Karte wächst mit
+  $('strecke').addEventListener('click', zeigeStrecke);
+  $('plz').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); zeigeStrecke(); } });
+  $('formular').addEventListener('submit', e => { e.preventDefault(); const f = !$('name').value.trim() ? 'name' : !$('tel').value.trim() ? 'tel' : null; if (f) { $('antwort').textContent = f === 'name' ? 'Bitte noch Ihren Namen eintragen.' : 'Bitte noch eine Telefonnummer eintragen.'; $(f).focus(); return; } $('antwort').innerHTML = '<b>Danke, das würde jetzt bei uns ankommen.</b> Demo: Es wurde nichts gesendet.'; $('mehr').hidden = true; });
+
+  /* =====================================================================
+     FOOTER – Wasser über Fliesen, läuft beim Scrollen ab
+     ===================================================================== */
+  const fc = $('ablauf'), fuss = $('footer'), fg = fc.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false }); let F = null, fp = 0, zeiger = [-9, -9, 0];
+  if (fg) try {
+    const VS = 'attribute vec2 a; void main(){ gl_Position=vec4(a,0,1); }', FS = `precision highp float; uniform vec2 res; uniform float t,p,eng,fd; uniform vec3 maus;
+      // Unterkante des Wassers: Mitte läuft zuerst ab, an den Seiten bleiben zwei Zungen stehen
+      float kante(float x){ float m=abs(x-.5)*2.; float q=smoothstep(mix(.46,.80,eng),mix(.94,1.02,eng),m);
+        float mitte=mix(1.25,mix(.17,.10,eng),smoothstep(0.,.92,p)), seite=mix(1.35,mix(.80,.20,eng),smoothstep(.12,1.,p));
+        float w=sin(x*7.+t*.55)*.030+sin(x*13.-t*.8+1.7)*.016+sin(x*3.1+t*.35)*.022; return mix(mitte,seite,q)+w*(.5+.5*smoothstep(0.,.3,p)); }
+      float welle(vec2 q){ float h=sin(q.x*.021+t*1.1)+sin(q.y*.027-t*1.3+q.x*.009)+sin((q.x+q.y)*.016+t*.7)*.8; float d=distance(q,maus.xy); return h+sin(d*.07-t*7.)*3.*maus.z*exp(-d*.010); }
+      void main(){ vec2 px=vec2(gl_FragCoord.x/fd,res.y-gl_FragCoord.y/fd), uv=px/res; float e=2./res.x;
+        float k=kante(uv.x), st=(kante(uv.x+e)-kante(uv.x-e))*res.y/4.; float d=(k-uv.y)*res.y/sqrt(1.+st*st);      // Abstand zur Kante in px
+        if(d<-46.){ gl_FragColor=vec4(0); return; }
+        float a=smoothstep(-.8,.8,d); vec2 nk=normalize(vec2(st,-1.));
+        vec2 g=vec2(welle(px+vec2(3,0))-welle(px-vec2(3,0)),welle(px+vec2(0,3))-welle(px-vec2(0,3)));
+        float rand=exp(-max(d,0.)/26.); vec2 q=px+g*mix(34.,22.,eng)+nk*rand*62.;                                    // Brechung: Wellen + Linse am Rand
+        float s=mix(84.,54.,eng); vec2 z=q/s, id=floor(z), f=fract(z); float fu=smoothstep(.0,.035,f.x)*smoothstep(1.,.965,f.x)*smoothstep(.0,.035,f.y)*smoothstep(1.,.965,f.y);
+        float r=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5);
+        vec3 c=mix(vec3(.90,.96,.98),mix(vec3(.30,.60,.74),vec3(.46,.74,.85),r*.8),fu);
+        float ca=pow(abs(sin(q.x*.030+sin(q.y*.024+t)*1.7)+sin(q.y*.033-t*.8+sin(q.x*.021)*1.9))*.5,1.*2.); ca=pow(1.-min(ca*1.7,1.),5.);       // Lichtnetz am Boden
+        c+=ca*vec3(.32,.33,.28); c*=mix(vec3(.80,.90,.96),vec3(1.),uv.y);
+        vec2 n=normalize(g+nk*rand*2.4+.0001); c+=pow(max(dot(n,normalize(vec2(-.5,-1.))),0.),6.)*(length(g)*.35+rand*.55);
+        c-=rand*.16*(1.-dot(nk,vec2(0,-1.))*.2); c+=smoothstep(7.,2.,d)*smoothstep(-.5,2.,d)*.38;
+        float sh=(1.-a)*exp(min(d,0.)/15.)*.26;                                                                              // Schatten unter der Wasserkante
+        gl_FragColor=vec4(c*a+vec3(.05,.16,.28)*sh*(1.-a), a+sh*(1.-a)); }`;
+    const pr = fg.createProgram(); for (const [ty, s] of [[fg.VERTEX_SHADER, VS], [fg.FRAGMENT_SHADER, FS]]) { const o = fg.createShader(ty); fg.shaderSource(o, s); fg.compileShader(o); if (!fg.getShaderParameter(o, fg.COMPILE_STATUS)) throw new Error(fg.getShaderInfoLog(o)); fg.attachShader(pr, o); }
+    fg.linkProgram(pr); fg.useProgram(pr); fg.bindBuffer(fg.ARRAY_BUFFER, fg.createBuffer()); fg.bufferData(fg.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), fg.STATIC_DRAW); fg.enableVertexAttribArray(0); fg.bindAttribLocation(pr, 0, 'a'); fg.vertexAttribPointer(fg.getAttribLocation(pr, 'a'), 2, fg.FLOAT, false, 0, 0);
+    F = Object.fromEntries(['res', 't', 'p', 'eng', 'fd', 'maus'].map(k => [k, fg.getUniformLocation(pr, k)]));
+  } catch (e) { console.warn('Footer-Wasser aus:', e.message); fc.hidden = true; }
+  let FD = 1; function fussGroesse() { FD = Math.min(devicePixelRatio || 1, 1.5); fc.width = fuss.clientWidth * FD; fc.height = fuss.clientHeight * FD; }
+  function fussBild(now, dt) {
+    if (!F) return; const r = fuss.getBoundingClientRect(), z = REDUCE ? 1 : clamp((innerHeight - r.top) / r.height * 1.35 - .35, 0, 1); fp += (z - fp) * (REDUCE ? 1 : Math.min(1, dt * 5)); zeiger[2] *= 1 - Math.min(1, dt * 1.6);
+    fg.viewport(0, 0, fc.width, fc.height); fg.uniform2f(F.res, fc.width / FD, fc.height / FD); fg.uniform1f(F.t, REDUCE ? 2 : now / 1000 % 1000); fg.uniform1f(F.p, fp); fg.uniform1f(F.fd, FD); fg.uniform1f(F.eng, clamp((1000 - fuss.clientWidth) / 500, 0, 1)); fg.uniform3f(F.maus, ...zeiger); fg.drawArrays(fg.TRIANGLES, 0, 3);
+  }
+  fuss.addEventListener('pointermove', e => { const r = fuss.getBoundingClientRect(); zeiger = [e.clientX - r.left, e.clientY - r.top, 1]; });
+
+  /* ================= GEMEINSAME SCHLEIFE: nur was im Bild ist ================= */
+  let fussDa = false, raf2 = 0, l2 = 0;
+  function tick2(now) { raf2 = 0; const dt = Math.min((now - l2) / 1000, 1 / 20); l2 = now; if (preisDa) preisBild(now, dt); if (fussDa) fussBild(now, dt); if ((preisDa || fussDa) && !document.hidden) raf2 = requestAnimationFrame(tick2); }
+  const los2 = () => { if (REDUCE) { if (fussDa) fussBild(0, .02); return; } if (!raf2) { l2 = performance.now(); raf2 = requestAnimationFrame(tick2); } };
+  const da = (el, fn, m) => new IntersectionObserver(e => fn(e[e.length - 1].isIntersecting), { rootMargin:m || '0px' }).observe(el);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) los2(); });
+  document.fonts.ready.then(() => {
+    fussGroesse(); karteGroesse();
+    let erst = true; da($('faelle'), v => { if (v && erst) { erst = false; zeigeFall(0); leiste.querySelectorAll('canvas').forEach((c, i) => setTimeout(() => c.getContext('2d').drawImage(raum(BEREICHE[FAELLE[i].b].id, true), 130, 480, 780, 780, 0, 0, 160, 160), 60 + i * 60)); } }, '300px');
+    let ersterP = true; da($('preise'), v => { preisDa = v; if (v) { if (ersterP) { ersterP = false; zeigePreis(0); } los2(); } }, '200px'); da(fuss, v => { fussDa = v; if (v) los2(); });
+    let b2 = innerWidth, t2; addEventListener('resize', () => { clearTimeout(t2); t2 = setTimeout(() => { if (innerWidth === b2) { karteMass(); maleKarte(); return; } b2 = innerWidth; fussGroesse(); karteGroesse(); los2(); }, 180); });
+  });
+  window.__t = { P, wische, st:() => [phase, jetzt, naechste, +P.a.toFixed(3)], pause:v => pause = v };   // nur für Tests
+}
+</script>
+</body>
+</html>
