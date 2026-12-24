@@ -1,0 +1,10 @@
+# Bildsequenzen und Schriften aendern sich praktisch nie: 30 Tage im Browser behalten
+/matcha/f/*
+  Cache-Control: public, max-age=2592000
+/referenzen/frames/*
+  Cache-Control: public, max-age=2592000
+/:demo/fonts/*
+  Cache-Control: public, max-age=2592000
+# Bilder: 1 Tag, danach im Hintergrund pruefen
+/:demo/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

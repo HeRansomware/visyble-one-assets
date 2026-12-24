@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kor – Ocakbaşı in Eimsbüttel</title>
+<!-- Vorschau beim Teilen (WhatsApp, Mail, Social) und Tab-Icon -->
+<meta name="description" content="Hier sitzt du am Feuer. Vierzehn Plätze rund um den Holzkohlegrill. Demo-Website von VISYBLE ONE.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://demo.visybleone.de/kor/">
+<meta property="og:title" content="Kor – Ocakbaşı in Eimsbüttel">
+<meta property="og:description" content="Hier sitzt du am Feuer. Vierzehn Plätze rund um den Holzkohlegrill. Demo-Website von VISYBLE ONE.">
+<meta property="og:image" content="https://demo.visybleone.de/kor/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315110F'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='38' fill='%23f15a30'%3EK%3C/text%3E%3C/svg%3E">
 <meta name="robots" content="noindex, nofollow">   <!-- fiktiver Betrieb: nicht in Google -->
 <meta name="theme-color" content="#15110F">
 <style>
@@ -12,6 +24,9 @@
 @font-face{font-family:"Hepta Slab";font-style:normal;font-weight:1 900;font-display:swap;src:url(fonts/hepta-slab-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/schibsted-grotesk-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/schibsted-grotesk-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* Euro-Zeichen: in Hepta Slab Black laufen die Striche zu und es liest sich wie ein C */
+@font-face{font-family:"Hepta Slab";font-style:normal;font-weight:1 900;font-display:swap;src:url(fonts/schibsted-grotesk-latin.woff2) format("woff2");unicode-range:U+20AC}
 
 /* ============================================================
    FARBEN: warm, aus dem Grill abgeleitet
@@ -322,7 +337,7 @@ fieldset.field{border:0;padding:0;margin:0}
 .site-footer::before{content:"";position:absolute;inset:0;z-index:-1;opacity:var(--p,1);
   background:radial-gradient(80% 90% at 50% 116%, rgba(255,140,60,.55), rgba(241,90,48,.28) 38%, rgba(21,17,15,0) 74%)}
 .footer-meta{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,5fr) auto;gap:20px clamp(20px,4vw,72px);font-size:0.9375rem;line-height:1.5;color:var(--ash);border-top:1px solid var(--rule);padding-top:24px}
-.footer-meta a{text-underline-offset:3px;color:var(--ink);display:inline-block;padding:2px 0}
+.footer-meta a{text-underline-offset:3px;color:var(--ink);display:inline-block;padding:6px 0}
 .footer-mark{
   font-family:var(--font-display);font-weight:900;letter-spacing:-0.05em;line-height:0.8;text-align:center;white-space:nowrap;
   font-size:min(43vw, 46rem);margin:clamp(28px,6vh,72px) calc(var(--gutter) * -1) -0.13em;padding:.04em 0 .1em;
@@ -392,7 +407,7 @@ fieldset.field{border:0;padding:0;margin:0}
 <!-- ================= HERO ================= -->
 <section class="hero-wrapper" id="start" aria-labelledby="hero-title">
   <header class="nav-bar">
-    <a class="nav-brand" href="#start" aria-label="Kor, Startseite">
+    <a class="nav-brand" href="#start">
       <span class="nav-brand-name">Kor</span>
       <span class="nav-brand-sub">Ocakbaşı in Eimsbüttel</span>
     </a>

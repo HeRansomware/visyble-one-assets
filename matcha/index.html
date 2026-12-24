@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matcha · Demo</title>
+<!-- Vorschau beim Teilen (WhatsApp, Mail, Social) und Tab-Icon -->
+<meta name="description" content="Bestellt vom Schreibtisch, in 4 Minuten am Fenster. Demo-Website von VISYBLE ONE.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://demo.visybleone.de/matcha/">
+<meta property="og:title" content="Matcha – Matcha-Bar in Hammerbrook">
+<meta property="og:description" content="Bestellt vom Schreibtisch, in 4 Minuten am Fenster. Demo-Website von VISYBLE ONE.">
+<meta property="og:image" content="https://demo.visybleone.de/matcha/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23445B4F'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='38' fill='%23F6ADBD'%3EM%3C/text%3E%3C/svg%3E">
 <meta name="robots" content="noindex, nofollow">   <!-- fiktiver Betrieb: nicht in Google -->
 <style>
 /* Fonts lokal (keine Verbindung zu Google) */
@@ -28,7 +40,7 @@
   --erdbeer:#FBE0E6;       /* untere Zone */
   --frucht:#F6ADBD;        /* Bodensatz / Footer */
   --tinte:#445B4F;         /* Text: dunkles Moos statt Schwarz */
-  --tinte-weich:#55695E;
+  --tinte-weich:#4D6156;
   --linie:rgba(68,91,79,.16);
   /* Typo: eine Familie, zwei Breiten */
   --font:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
@@ -171,7 +183,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
   transition:background-color 180ms ease,color 180ms ease,box-shadow 180ms ease,transform 160ms var(--ease-out);
 }
 .chip i{width:18px;height:18px;border-radius:50%;background:var(--f);box-shadow:inset 0 0 0 1.5px rgba(68,91,79,.35)}
-.chip em{font-style:normal;font-size:.86rem;opacity:.75}
+.chip em{font-style:normal;font-size:.86rem;opacity:.92}
 .chip input:checked + span{background:var(--tinte);color:var(--milch);box-shadow:inset 0 0 0 1.5px var(--tinte)}
 .chip input:checked + span i{box-shadow:inset 0 0 0 1.5px rgba(250,245,236,.8)}
 .chip input:focus-visible + span{outline:3px solid var(--tinte);outline-offset:3px}
@@ -320,10 +332,12 @@ h1,h2,h3{margin:0;text-wrap:balance}
    FUSS (Bodensatz)
    ===================================================================== */
 .fuss{background:var(--frucht);padding:clamp(20px,4vw,48px) 0 110px}
-.fuss__wort{font-size:clamp(4.2rem,21vw,19rem);letter-spacing:.04em;line-height:.85;margin:0 0 clamp(24px,4vw,48px) -.03em;white-space:nowrap}
+.fuss__wort{font-size:min(19.2vw,17.6rem);letter-spacing:.04em;line-height:.85;margin:0 0 clamp(24px,4vw,48px) -.03em;white-space:nowrap}
 .fuss__raster{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 48px;font-size:.96rem;border-top:2px solid var(--tinte);padding-top:18px}
 .fuss__raster p{max-width:30em}
 .fuss__raster nav{display:flex;gap:20px}
+.fuss__raster nav a{padding:8px 0}
+.film__rechts a{display:inline-block;padding:8px 0;margin:-8px 0}
 
 /* Mobile-Sticky-CTA */
 .leiste{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-leiste);display:none;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(250,245,236,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--linie)}
@@ -957,7 +971,10 @@ dialog[data-fertig] .dialog__fertig{display:grid}
       im.src = 'f/' + ('00' + (k + 1)).slice(-3) + '.webp';
       bilder[k] = im;
     }
-    if (REDUCE) { lade(N - 1); } else { for (i = 0; i < N; i++) { lade(i); } }
+    if (REDUCE) { lade(N - 1); } else {
+      // erst jedes 8. Bild, dann jedes 4., 2. und der Rest: Scrollen klappt schon nach wenigen Bildern
+      [8, 4, 2, 1].forEach(function (s) { for (i = 0; i < N; i += s) { if (!bilder[i]) { lade(i); } } });
+    }
     function passe() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); gezeichnet = -1;

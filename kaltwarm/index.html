@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Kaltwarm – Sanitär und Heizung (Demo)</title>
+<!-- Vorschau beim Teilen (WhatsApp, Mail, Social) und Tab-Icon -->
+<meta name="description" content="Bad, Heizung, Wärmepumpe und Notdienst mit Festpreis. Demo-Website von VISYBLE ONE.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://demo.visybleone.de/kaltwarm/">
+<meta property="og:title" content="Kaltwarm – Sanitär und Heizung">
+<meta property="og:description" content="Bad, Heizung, Wärmepumpe und Notdienst mit Festpreis. Demo-Website von VISYBLE ONE.">
+<meta property="og:image" content="https://demo.visybleone.de/kaltwarm/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23eab0a8'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='38' fill='%233a0d14'%3EK%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="Demo-Website eines fiktiven Sanitär- und Heizungsbetriebs. Ein Stöpsel an der Kette wischt im Hero zwischen Bad, Heizung, Wärmepumpe und Notdienst. Dazu Vorher-Nachher-Schieber, aufklappbare Preise, Hamburg-Karte mit Route per Postleitzahl und ein Footer, aus dem Wasser abläuft.">
 <link rel="preload" href="fonts/host-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -72,7 +84,7 @@
   .rahmen canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
   .rahmen .nach { clip-path:inset(0 0 0 calc(var(--s, 50) * 1%)); }
   .linie { position:absolute; top:0; bottom:0; left:calc(var(--s, 50) * 1%); width:3px; margin-left:-1.5px; background:#fff; box-shadow:0 0 18px rgba(0,0,0,.35); pointer-events:none; }
-  .linie b { position:absolute; left:50%; bottom:7%; width:52px; height:52px; margin-left:-26px; border-radius:50%; background:#fff; color:#1d1a18; display:grid; place-items:center; box-shadow:0 6px 20px rgba(0,0,0,.28); }
+  .linie b { position:absolute; left:50%; bottom:7%; width:52px; height:52px; margin-left:-26px; border-radius:50%; background:#fff; color:#1d1a18; display:grid; place-items:center; box-shadow:2px 4px 16px rgba(0,0,0,.16); }
   .rahmen input { position:absolute; inset:auto 0 0 0; width:100%; height:1px; opacity:0; pointer-events:none; }
   .rahmen:has(input:focus-visible) .linie b { outline:3px solid var(--tx); outline-offset:3px; }
   .marke { position:absolute; top:18px; padding:7px 14px; border-radius:99px; background:rgba(20,14,12,.72); color:#fff; font-size:.875rem; font-weight:600; pointer-events:none; transition:opacity 200ms; }
@@ -165,6 +177,7 @@
     .preis-bild { order:0; aspect-ratio:auto; min-height:300px; } .falte ul { grid-template-columns:1fr; }
   }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none!important; animation:none!important; } }
+  @media (max-width:760px) { footer a { display:inline-block; padding-block:6px; } } /* groessere Tippflaechen */
 </style>
 </head>
 <body>
@@ -206,7 +219,7 @@
   <form class="panel" id="formular" novalidate>
     <h2 id="h-kontakt">Wie weit sind wir weg?</h2>
     <p>Postleitzahl eingeben, wir zeigen Ihnen die Strecke ab unserer Werkstatt in Winterhude.</p>
-    <div class="feld"><input id="plz" name="plz" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="Ihre PLZ, z. B. 22765" aria-label="Postleitzahl" aria-describedby="antwort"><button class="senden" type="button" id="strecke">Strecke zeigen</button></div>
+    <div class="feld"><input id="plz" name="plz" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="z. B. 22765" aria-label="Postleitzahl" aria-describedby="antwort"><button class="senden" type="button" id="strecke">Strecke zeigen</button></div>
     <p class="antwort" id="antwort" role="status"></p>
     <div class="mehr" id="mehr" hidden>
       <label>Worum geht es?<select id="anliegen" name="anliegen"><option>Bad</option><option>Heizung</option><option>Wärmepumpe</option><option>Notdienst</option></select></label>

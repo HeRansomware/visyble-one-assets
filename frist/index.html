@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Frist – Demo Kanzlei</title>
+<!-- Vorschau beim Teilen (WhatsApp, Mail, Social) und Tab-Icon -->
+<meta name="description" content="Gekündigt? Sie haben drei Wochen. Mit Fristenrechner. Demo-Website von VISYBLE ONE.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://demo.visybleone.de/frist/">
+<meta property="og:title" content="Frist – Kanzlei für Arbeitsrecht">
+<meta property="og:description" content="Gekündigt? Sie haben drei Wochen. Mit Fristenrechner. Demo-Website von VISYBLE ONE.">
+<meta property="og:image" content="https://demo.visybleone.de/frist/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2333471D'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='38' fill='%23FFF9F2'%3EF%3C/text%3E%3C/svg%3E">
 <style>
 /* Archivo (Breiten- und Gewichtsachse) und Source Serif 4, beide OFL, Latin, lokal unter fonts/ */
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(fonts/archivo.woff2) format("woff2")}
@@ -161,7 +173,7 @@ button.day:active{transform:scale(0.94)}
 .day-tag{font-size:0.6875rem;font-weight:700;letter-spacing:0.01em}
 .day.is-before{background:none;box-shadow:inset 0 0 0 1.5px var(--rule-on-ink);color:var(--on-ink-soft)}   /* vor dem Zugang, wählbar */
 .day.is-zugang{background:none;box-shadow:inset 0 0 0 2px var(--on-ink);color:var(--on-ink)}               /* Tag des Zugangs */
-.day.is-past{background:#2b2420;color:#8f837a}                                                            /* verbrauchte Tage */
+.day.is-past{background:#2b2420;color:#a0948a}                                                            /* verbrauchte Tage */
 .day.is-free:not(.is-past):not(.is-before):not(.is-zugang):not(.is-after):not(.is-void){background:#ddd2c6}            /* Wochenende, Feiertag */
 .day.is-end{background:var(--signal-on-ink);color:var(--ink)}
 .day.is-end.is-past{background:#2f3a22;color:#c9d4b0}
@@ -330,7 +342,7 @@ button.day:active{transform:scale(0.94)}
 .ft-aktion .btn{background:var(--on-ink);color:var(--ink)}
 @media (hover:hover) and (pointer:fine){ .ft-aktion .btn:hover{background:var(--signal-on-ink)} }
 .footer-meta{margin-top:clamp(48px,9vh,96px);border-top:1px solid rgba(255,249,242,.25);padding-top:24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(20px,3vw,48px);font-family:var(--font-display);font-size:0.9375rem;line-height:1.5;color:var(--on-ink-soft)}
-.footer-meta a{text-underline-offset:3px}
+.footer-meta a{text-underline-offset:3px;display:inline-block;padding:4px 0}
 
 /* ============================================================
    FAQ – native details, Plus dreht sich zum Kreuz
@@ -479,7 +491,7 @@ button.day:active{transform:scale(0.94)}
 <!-- ================= HERO ================= -->
 <section class="hero-wrapper" id="start" aria-labelledby="hero-title">
   <header class="nav-bar">
-    <a class="nav-brand" href="#start" aria-label="Frist, Startseite">
+    <a class="nav-brand" href="#start">
       <span class="nav-brand-name">Frist<i>.</i></span>
       <span class="nav-brand-sub">Kanzlei für Arbeitsrecht, Barmbek</span>
     </a>
@@ -1087,12 +1099,15 @@ button.day:active{transform:scale(0.94)}
     const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
     const time = (parseInt(get('hour'), 10) % 24) + parseInt(get('minute'), 10) / 60;
     document.querySelectorAll('#hours tr').forEach(tr => tr.classList.toggle('is-today', tr.dataset.days.split(',').includes(String(day))));
-    const t = HOURS[day], text = $('status-text');
+    /* Feiertage zaehlen wie Sonntage */
+    const [y, m, dd] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+    const hoursOn = i => { const x = new Date(y, m - 1, dd + i); return holidays(x.getFullYear()).has(iso(x)) ? null : HOURS[x.getDay()]; };
+    const t = hoursOn(0), text = $('status-text');
     if (t && time >= t[0] && time < t[1]){ text.textContent = `Jetzt erreichbar, heute bis ${t[1]} Uhr`; return; }
     if (t && time < t[0]){ text.textContent = `Heute ab ${t[0]} Uhr erreichbar`; return; }
     for (let i = 1; i <= 7; i++){
-      const d = (day + i) % 7;
-      if (HOURS[d]){ text.textContent = `Gerade nicht besetzt. ${i === 1 ? 'Morgen' : DAYS[d]} ab ${HOURS[d][0]} Uhr, oder Rückruf anfordern.`; return; }
+      const h = hoursOn(i);
+      if (h){ text.textContent = `Gerade nicht besetzt. ${i === 1 ? 'Morgen' : DAYS[(day + i) % 7]} ab ${h[0]} Uhr, oder Rückruf anfordern.`; return; }
     }
   }
   try { updateStatus(); setInterval(updateStatus, 60000); } catch (e) { /* statischer Text bleibt */ }
