@@ -2011,7 +2011,10 @@
      =================================================================== */
   (function () {
     /* ---------- Stellschrauben ---------- */
-    var STEP=.26,      // Scrollweg pro Schritt, Anteil der Fensterhoehe
+    var STEP=.36,      // Scrollweg pro Schritt, Anteil der Fensterhoehe
+        WISCH=.46,     // dasselbe auf Touch: etwas laenger als ein normaler Wisch, sonst ueberspringt er eine Karte
+        FLICK=2,       // px/ms: schneller gewischt = kein Halt an jeder Karte, sondern durch
+        LEISTE=.65,    // iPhone: so viel vom Platz der eingeklappten Browserleiste wird genutzt (0..1)
         GLAS=.145,     // Breite des Glases je Seite, Anteil der Bildschirmbreite (Referenz: ~14 %)
         AUFZUG=.31,    // so viel hoeher wird die Karte am Bildschirmrand, beide Seiten gleich
         FARBE=.022,    // Farbsaum, nur ein Hauch
@@ -2024,6 +2027,7 @@
     if(!N||!track||!band||!cv||!hit)return;
     var S=P.map(function(e){return {n:e.getAttribute('data-name')||'',m:e.getAttribute('data-meta')||'',t:e.querySelector('.wv-step-title').textContent.trim(),cta:!!e.querySelector('.wv-cta')}});
     var FONT=getComputedStyle(q('h2')).fontFamily;
+    var TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
     var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
     var gl=still?null:cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});
 
@@ -2039,7 +2043,7 @@
      // fuellend zuschneiden, oben anlegen, damit das Schild im Bild bleibt
      var g=Math.max(w/m.naturalWidth,h/m.naturalHeight),mw=m.naturalWidth*g,mh=m.naturalHeight*g;c.imageSmoothingQuality='high';c.drawImage(m,(w-mw)/2,(h-mh)*(S[i].cta?1:.12),mw,mh);
      // unten leicht abdunkeln, damit der Titel ruhig steht
-     var v=c.createLinearGradient(0,h*.52,0,h*.8);v.addColorStop(0,'rgba(20,16,13,0)');v.addColorStop(.7,'rgba(20,16,13,'+(S[i].cta?.68:.5)+')');v.addColorStop(1,'rgba(20,16,13,'+(S[i].cta?.68:.5)+')');c.fillStyle=v;c.fillRect(0,h*.5,w,h*.5)}
+     var v=c.createLinearGradient(0,h*(S[i].cta?.4:.5),0,h*.8);v.addColorStop(0,'rgba(20,16,13,0)');v.addColorStop(.7,'rgba(20,16,13,'+(S[i].cta?.68:.5)+')');v.addColorStop(1,'rgba(20,16,13,'+(S[i].cta?.68:.5)+')');c.fillStyle=v;c.fillRect(0,h*.4,w,h*.6)}
 
     /* ---------- WebGL in zwei Schritten: 1. Karten flach zeichnen, 2. durch das Glas ansehen ----------
        Aufbau (Szene -> Linse mit Farbsaum) nach dem Flex Carousel von React Bits
@@ -2074,7 +2078,7 @@
     /* ---------- Titel: im Canvas, hell auf dunklem Bild ---------- */
     var pT,uT={},ttx=[],tt=[],ein=[];
     function titel(i){
-     var g=W<768?Math.max(28,Math.min(44,W*.086)):Math.max(34,Math.min(72,W*.046)),max=W<768?cw*.94:W*.8,k=document.createElement('canvas'),c=k.getContext('2d'),f='300 '+g+'px '+FONT;
+     var g=W<768?Math.max(30,Math.min(60,W*.118,ch*.2)):Math.max(40,Math.min(84,W*.052)),max=W<768?W*.86:W*.8,k=document.createElement('canvas'),c=k.getContext('2d'),f='300 '+g+'px '+FONT;
      function stil(){c.font=f;if('letterSpacing' in c)c.letterSpacing=(-.04*g)+'px';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3f0ec'}
      stil();var t=S[i].t,z=[t],w=c.measureText(t).width;
      if(w>max){var a=t.split(' '),b=1e9;for(var n=1;n<a.length;n++){var o=a.slice(0,n).join(' '),u=a.slice(n).join(' '),m=Math.max(c.measureText(o).width,c.measureText(u).width);if(m<b){b=m;z=[o,u]}}w=b}
@@ -2083,8 +2087,8 @@
      if(!ttx[i])ttx[i]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ttx[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,k);weich();tt[i]=[B,h]}
     function titelZeichnen(){
      gl.useProgram(pT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); // alle Bilder sind unten dunkel, daher schlicht hell
-     gl.uniform2f(uT.res,W,H);var y=mitte-bh/2+TOP+ch*.74;
-     for(var i=0;i<N;i++){var e=ein[i]||0;if(e<.004)continue;gl.bindTexture(gl.TEXTURE_2D,ttx[i]);gl.uniform4f(uT.box,Math.round((W-tt[i][0])/2),y-tt[i][1]/2+(i===akt?14*(1-e)*(1-e):0),tt[i][0],tt[i][1]);gl.uniform1f(uT.e,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+     gl.uniform2f(uT.res,W,H);var oben=mitte-bh/2+TOP,y;
+     for(var i=0;i<N;i++){var e=ein[i]||0;if(e<.004)continue;gl.bindTexture(gl.TEXTURE_2D,ttx[i]);y=oben+Math.min(ch*.74,ch-tt[i][1]/2-4);gl.uniform4f(uT.box,Math.round((W-tt[i][0])/2),y-tt[i][1]/2+(i===akt?14*(1-e)*(1-e):0),tt[i][0],tt[i][1]);gl.uniform1f(uT.e,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
     function weich(){[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p[0],p[1])})}
     // Runde Ecken auch fuer aeltere Safari ohne roundRect
@@ -2129,31 +2133,65 @@
     function los(){if(!raf&&!flach){t0=performance.now();raf=requestAnimationFrame(lauf)}}
     // Scroll -> Position; um jeden Schritt ein kurzer Halt, damit man lesen kann
     function lies(){if(flach)return;var x=Math.max(0,Math.min(1,-track.getBoundingClientRect().top/(4*step)))*(N-1),i=Math.floor(x);ziel=i+ss(.22,.78,x-i);los()}
+    // Fensterhoehe in vh/svh: auf dem iPhone verschieden, je nachdem ob die Browserleiste mitzaehlt
+    function mass(x){var d=document.createElement('div');d.style.cssText='position:fixed;top:0;width:0;visibility:hidden;height:'+x;document.body.appendChild(d);var y=d.offsetHeight;d.remove();return y}
     function messen(){
-     wv.classList.add('is-wave');var pin=q('.wv-pin'),pc=getComputedStyle(pin),h=innerHeight,m=innerWidth<768;W=document.documentElement.clientWidth;
+     wv.classList.add('is-wave');var pin=q('.wv-pin'),m=innerWidth<768,gross=mass('100vh'),klein=mass('100svh')||gross,h=Math.round(klein+(gross-klein)*LEISTE);pin.style.setProperty('--fuss',(gross-h+(m?12:20))+'px');var pc=getComputedStyle(pin);W=document.documentElement.clientWidth;
      var kopf=q('.wv-head').offsetHeight,unten=0;P.forEach(function(e){unten=Math.max(unten,e.offsetHeight)});
-     var frei=h-parseFloat(pc.paddingTop)-parseFloat(pc.paddingBottom)-(m?48:18)-Math.max(20,Math.min(60,h*.055))*(m?0:1)-kopf-unten;
-     flach=!gl||frei<250;wv.classList.toggle('is-wave',!flach);if(flach)return;
+     var frei=gross-parseFloat(pc.paddingTop)-parseFloat(pc.paddingBottom)-(m?48:18)-Math.max(20,Math.min(60,h*.055))*(m?0:1)-kopf-unten;
+     flach=!gl||frei<250;wv.classList.toggle('is-wave',!flach);document.documentElement.classList.toggle('wv-snap',TOUCH&&!flach);if(flach)return;
      bh=Math.min(m?430:590,frei);ch=bh-TOP-BOT;cw=Math.min(ch*(m?.86:.66),W*(m?.60:W<1100?.27:.18));if(!m){ch=Math.min(ch,cw/.66);bh=ch+TOP+BOT}cell=cw+(m?20:24);
      band.style.setProperty('--band',bh+'px');
      H=pin.clientHeight;mitte=band.offsetTop+bh/2;
      dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4.5e6/(W*H))); // Pixelbudget, damit das iPhone fluessig bleibt
      cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
      gl.bindTexture(gl.TEXTURE_2D,szene);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);weich();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,szene,0);
-     step=Math.round(Math.max(150,h*STEP));track.style.setProperty('--step',step+'px');
+     step=Math.round(Math.max(150,h*(TOUCH?WISCH:STEP)));track.style.setProperty('--step',step+'px');
      for(var i=0;i<N;i++){malen(i);titel(i)}lies();pos=ziel;set(Math.max(0,Math.min(N-1,Math.round(pos))));for(i=0;i<N;i++)ein[i]=i===akt?1:0;zeichne()}
     // Scrollposition eines Schritts; laeuft ueber Lenis, sonst arbeiten zwei Scroller gegeneinander
     function ort(n){return track.getBoundingClientRect().top+scrollY+4*step*n/(N-1)}
-    function geh(n){n=ort(Math.max(0,Math.min(N-1,n)));if(window.lenis)window.lenis.scrollTo(n,{duration:.8});else scrollTo({top:n,behavior:'smooth'})}
+    function geh(n){document.documentElement.classList.add('wv-frei');n=ort(Math.max(0,Math.min(N-1,n)));if(window.lenis)window.lenis.scrollTo(n,{duration:.8});else scrollTo({top:n,behavior:'smooth'})}
     // Ziehen wie im Vorbild: bewegt den Scroll mit, beim Loslassen rastet es ein; Klick links/rechts blaettert
     var zug=null,B=wv.querySelectorAll('.wv-hit button');
     hit.addEventListener('pointerdown',function(e){if(e.button)return;zug={x:e.clientX,p:pos,w:0};});
-    addEventListener('pointermove',function(e){if(!zug)return;zug.w=e.clientX-zug.x;if(Math.abs(zug.w)<6)return;hit.classList.add('zieht');
+    addEventListener('pointermove',function(e){if(!zug)return;zug.w=e.clientX-zug.x;if(Math.abs(zug.w)<6)return;hit.classList.add('zieht');document.documentElement.classList.add('wv-frei');
      var n=Math.max(0,Math.min(N-1,zug.p-zug.w/cell*1.1));if(window.lenis)window.lenis.scrollTo(ort(n),{immediate:true});else scrollTo(0,ort(n))});
     function ende(){if(!zug)return;var w=zug.w;zug=null;hit.classList.remove('zieht');if(Math.abs(w)>=6)geh(Math.round(ziel))}
     addEventListener('pointerup',ende);addEventListener('pointercancel',ende);
     var gezogen=0;hit.addEventListener('pointerup',function(){gezogen=zug?Math.abs(zug.w):0},true);
     [-1,1].forEach(function(d,i){B[i].addEventListener('click',function(){if(gezogen<6)geh(akt+d)})});
+
+    /* ---------- Halt an jeder Karte ----------
+       Touch: natives CSS scroll-snap auf fuenf Marken im Track. Normales Wischen
+       haelt an der naechsten Karte (snap-stop always), ein kraeftiger Wisch
+       (> FLICK) schaltet das Einrasten ab und laeuft durch. Rad/Trackpad: Lenis rastet nach, sobald das
+       Rad ruht; wer weiter dreht, scrollt einfach weiter. */
+    var HTML=document.documentElement;
+    if(gl)for(var hi=0;hi<N;hi++){var mk=document.createElement('i');mk.className='wv-halt';mk.style.top='calc('+hi+'*var(--step,0px))';track.appendChild(mk)}
+    if(TOUCH){
+     var spur=[],schnell=false,finger=false,stand=0;
+     new IntersectionObserver(function(e){if(!e[0].isIntersecting)HTML.classList.remove('wv-frei')}).observe(wv);
+     addEventListener('touchstart',function(e){finger=true;schnell=false;clearTimeout(stand);spur=[[e.timeStamp,e.touches[0].clientY]]},{passive:true});
+     addEventListener('touchmove',function(e){if(!sicht)return;var t=e.timeStamp;spur.push([t,e.touches[0].clientY]);while(spur.length>2&&t-spur[0][0]>70)spur.shift();
+      var a=spur[0],d=t-a[0],w=a[1]-e.touches[0].clientY;if(d<=12||!w)return;schnell=Math.abs(w)/d>=FLICK;
+      // Wer oben oder unten hinausscrollt, wird nicht zurueckgezogen
+      var x=-track.getBoundingClientRect().top/step;HTML.classList.toggle('wv-frei',schnell||(w>0?x>N-1+.02:x<-.02))},{passive:true});
+     ['touchend','touchcancel'].forEach(function(n){addEventListener(n,function(e){finger=e.touches.length>0},{passive:true})});
+     // Kraeftiger Wisch, der doch mitten in der Section ausrollt: weich zur naechsten Karte
+     addEventListener('scroll',function(){if(!schnell)return;clearTimeout(stand);stand=setTimeout(function(){
+      if(finger||flach)return;schnell=false;var x=-track.getBoundingClientRect().top/step,n=Math.round(x);
+      if(x>-.3&&x<N-1+.02&&Math.abs(n-x)>.01)scrollTo({top:ort(Math.max(0,n)),behavior:'smooth'})},140)},{passive:true});
+     // Anker-Links scrollen per Script: dabei darf nichts einrasten
+     document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('a[href^="#"]'))HTML.classList.add('wv-frei')},true);
+    }else{
+     var ruhe=0,richtung=1;
+     addEventListener('wheel',function(e){if(!window.lenis||flach||e.ctrlKey)return;richtung=e.deltaY<0?-1:1;clearTimeout(ruhe);ruhe=setTimeout(rasten,150)},{passive:true});
+    }
+    function rasten(){
+     var l=window.lenis,z=l.targetScroll===undefined?scrollY:l.targetScroll,x=(z-ort(0))/step;
+     if(x<-.35||x>N-1+.02)return;                 // davor oder schon wieder raus: nicht festhalten
+     var n=richtung>0?Math.ceil(x-.12):Math.floor(x+.12);n=Math.max(0,Math.min(N-1,n));
+     if(Math.abs(n-x)>.01)l.scrollTo(ort(n),{duration:.7})}
     if(gl)try{start()}catch(e){gl=null;console.error(e)}
     addEventListener('scroll',lies,{passive:true});
     // Mobil aendert die URL-Leiste nur die Hoehe: dann nicht neu messen
