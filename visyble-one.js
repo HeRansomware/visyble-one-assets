@@ -2078,17 +2078,25 @@
     /* ---------- Titel: im Canvas, hell auf dunklem Bild ---------- */
     var pT,uT={},ttx=[],tt=[],ein=[];
     function titel(i){
-     var g=W<768?Math.max(30,Math.min(60,W*.118,ch*.2)):Math.max(40,Math.min(84,W*.052)),max=W<768?W*.86:W*.8,k=document.createElement('canvas'),c=k.getContext('2d'),f='300 '+g+'px '+FONT;
-     function stil(){c.font=f;if('letterSpacing' in c)c.letterSpacing=(-.04*g)+'px';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3f0ec'}
-     stil();var t=S[i].t,z=[t],w=c.measureText(t).width;
-     if(w>max){var a=t.split(' '),b=1e9;for(var n=1;n<a.length;n++){var o=a.slice(0,n).join(' '),u=a.slice(n).join(' '),m=Math.max(c.measureText(o).width,c.measureText(u).width);if(m<b){b=m;z=[o,u]}}w=b}
+     var mob=W<768,g=mob?Math.min(60,W*.118):Math.max(40,Math.min(84,W*.052)),max=mob?cw*.88:W*.8,k=document.createElement('canvas'),c=k.getContext('2d');
+     function stil(){c.font='300 '+g+'px '+FONT;if('letterSpacing' in c)c.letterSpacing=(-.04*g)+'px';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3f0ec'}
+     var a=S[i].t.split(' '),z,w;
+     // ausgewogenster Umbruch in genau n Zeilen
+     function umbruch(n){var best=null;(function teil(ab,rest,L,br){if(rest===1){L=L.concat(a.slice(ab).join(' '));br=Math.max(br,c.measureText(L[L.length-1]).width);if(!best||br<best[1])best=[L,br];return}
+      for(var e=ab+1;e<=a.length-rest+1;e++){var x=a.slice(ab,e).join(' ');teil(e,rest-1,L.concat(x),Math.max(br,c.measureText(x).width))}})(0,n,[],0);return best}
+     // je Zeilenzahl die groesste passende Schrift suchen; weniger Zeilen gewinnen, solange die Schrift kaum kleiner wird
+     var g0=g,wahl=null;
+     for(var n=1;n<=Math.min(mob?3:2,a.length);n++){g=g0;stil();var u=umbruch(n);
+      g=Math.min(g0,g0*max/u[1]);if(mob)g=Math.min(g,ch*.5/(n*1.04));
+      if(!wahl||(wahl[1]<g0*.86&&g>wahl[1]*1.05))wahl=[u[0],g,u[1]*g/g0]}
+     z=wahl[0];g=wahl[1];w=wahl[2];stil();
      var B=Math.ceil(w+g*.6),h=Math.ceil(g*(z.length*1.04+.4));k.width=Math.ceil(B*dpr);k.height=Math.ceil(h*dpr);c.scale(dpr,dpr);stil();
      z.forEach(function(x,n){c.fillText(x,B/2,h/2+(n-(z.length-1)/2)*g*1.04)});
      if(!ttx[i])ttx[i]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ttx[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,k);weich();tt[i]=[B,h]}
     function titelZeichnen(){
      gl.useProgram(pT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); // alle Bilder sind unten dunkel, daher schlicht hell
      gl.uniform2f(uT.res,W,H);var oben=mitte-bh/2+TOP,y;
-     for(var i=0;i<N;i++){var e=ein[i]||0;if(e<.004)continue;gl.bindTexture(gl.TEXTURE_2D,ttx[i]);y=oben+Math.min(ch*.74,ch-tt[i][1]/2-4);gl.uniform4f(uT.box,Math.round((W-tt[i][0])/2),y-tt[i][1]/2+(i===akt?14*(1-e)*(1-e):0),tt[i][0],tt[i][1]);gl.uniform1f(uT.e,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+     for(var i=0;i<N;i++){var e=ein[i]||0;if(e<.004)continue;gl.bindTexture(gl.TEXTURE_2D,ttx[i]);y=oben+Math.min(ch*.74,ch-tt[i][1]/2-(W<768?8:4));gl.uniform4f(uT.box,Math.round((W-tt[i][0])/2),y-tt[i][1]/2+(i===akt?14*(1-e)*(1-e):0),tt[i][0],tt[i][1]);gl.uniform1f(uT.e,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
     function weich(){[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p[0],p[1])})}
     // Runde Ecken auch fuer aeltere Safari ohne roundRect
