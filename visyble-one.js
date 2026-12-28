@@ -11,6 +11,7 @@
      20  HERO      Frame Full Bleed
      30  SERVICE   Bento-Video (Lazy Load)
      31  SERVICE   Licht vom Video
+     32  SERVICE   Regler (fuenf Stufen, Dose auf Canvas)
      40  WORKFLOW  Gemeinsame Basis
      41  WORKFLOW  Horizontaler Track (ab Desktop)
      42  WORKFLOW  Scroll Stack (ab Tablet)
@@ -794,6 +795,688 @@
     // Laeuft ausschliesslich, waehrend das Video spielt
     video.addEventListener('playing', start);
     on(video, 'pause ended', stop);
+  })();
+
+  /* ===================================================================
+     32  SERVICE — REGLER (28.12.)
+     Fuenf Stufen: Template, Struktur, Texte, Design, Bewegung. Das JS
+     setzt nur Klassen an [data-svc]; Aussehen im HtmlEmbed der Section,
+     Texte im Designer (svc-text-*). Dose + Saft: Canvas 2D, laeuft nur
+     im Bild. Startet beim Reinscrollen einmal von selbst.
+     Ohne [data-svc] auf der Seite passiert nichts.
+     Bloecke 30/31 gehoeren zur alten Section und koennen raus, sobald
+     die neue live ist.
+     =================================================================== */
+  (function () {
+    var root = qs('[data-svc]');
+    if (!root) return;
+    var stage = qs('.svc-stage', root),
+      rail = qs('.svc-rail', root),
+      reg = qs('input', rail || root),
+      names = qsa('.svc-row span', root),
+      texts = qsa('.svc-text-item', root),
+      live = qs('.svc-texts', root);
+    if (!stage || !rail || !reg) return;
+    /* ---------- Stellschrauben ---------- */
+    var START = 1300; // ms: so lange steht das haessliche Template
+    var HOLD = 2200; // ms pro Stufe im automatischen Durchlauf
+    var KEY = ['', 'is-struktur', 'is-texte', 'is-design', 'is-bewegung'];
+    var run = 0,
+      last = -1,
+      held = false,
+      moved = false,
+      downX = 0;
+    // Feder nach Apples Modell: Dauer und Bounce statt fester Kurve.
+    // Sie behaelt ihr Tempo, wenn man sie mitten in der Bewegung umlenkt
+    var spring = function spring(dur, bounce) {
+      return {
+        k: Math.pow((2 * Math.PI) / dur, 2),
+        c: (4 * Math.PI * (1 - bounce)) / dur
+      };
+    };
+    var SNAPPY = spring(0.42, 0.15),
+      FOLLOW = spring(0.16, 0.14),
+      SMOOTH = spring(0.34, 0);
+    var knob = (function () {
+      var x = 0,
+        v = 0,
+        goal = 0,
+        mode = SNAPPY,
+        l = 0,
+        lv = 0,
+        seg = 0,
+        raf = 0,
+        t0 = 0;
+      var paint = function paint() {
+        var f = Math.min(0.09, Math.abs(v) * 0.011),
+          st = rail.style;
+        st.setProperty('--x', (x * seg).toFixed(2) + 'px');
+        st.setProperty('--l', Math.max(0, Math.min(1, l)).toFixed(3));
+        st.setProperty('--sx', (1 + f).toFixed(4));
+        st.setProperty('--sy', (1 - f * 0.6).toFixed(4));
+      };
+      var _tick = function tick(n) {
+        var dt = Math.min(0.034, (n - t0) / 1000 || 0.016);
+        t0 = n;
+        var up = held || Math.abs(goal - x) > 0.05 ? 1 : 0;
+        for (var i = 0; i < 4; i++) {
+          var h = dt / 4;
+          v += ((goal - x) * mode.k - v * mode.c) * h;
+          x += v * h;
+          lv += ((up - l) * SMOOTH.k - lv * SMOOTH.c) * h;
+          l += lv * h;
+        }
+        if (!up && Math.abs(v) < 0.004 && Math.abs(goal - x) < 0.0008 && Math.abs(l) < 0.003) {
+          x = goal;
+          v = l = lv = 0;
+          raf = 0;
+          paint();
+          return;
+        }
+        paint();
+        raf = requestAnimationFrame(_tick);
+      };
+      return {
+        to: function to(g, follow) {
+          goal = g;
+          mode = follow ? FOLLOW : SNAPPY;
+          if (REDUCE) {
+            x = g;
+            paint();
+            return;
+          }
+          if (!raf) {
+            t0 = performance.now();
+            raf = requestAnimationFrame(_tick);
+          }
+        },
+        size: function size() {
+          seg = (rail.clientWidth - 6) / 5;
+          paint();
+        }
+      };
+    })();
+    // Stufe n setzen: jede Stufe enthaelt alle davor
+    var go = function go(n) {
+      if (n === last) return;
+      last = n;
+      if (!held) {
+        reg.value = n;
+        knob.to(n);
+      }
+      reg.setAttribute('aria-valuetext', names[n].textContent);
+      names.forEach(function (e, i) {
+        e.className = i < n ? 'is-vorbei' : i === n ? 'is-jetzt' : '';
+      });
+      texts.forEach(function (e, i) {
+        e.classList.toggle('is-jetzt', i === n);
+      });
+      KEY.slice(1).forEach(function (k, i) {
+        return root.classList.toggle(k, i < n);
+      });
+      sea.sync();
+    };
+    // Automatischer Durchlauf, bricht ab, sobald jemand selbst schiebt
+    var play = function play() {
+      var me = ++run;
+      if (REDUCE) {
+        go(4);
+        return;
+      }
+      go(0);
+      var _next = function next(n) {
+        if (me !== run) return;
+        go(n);
+        if (n < 4)
+          setTimeout(function () {
+            return _next(n + 1);
+          }, HOLD);
+      };
+      setTimeout(function () {
+        return _next(1);
+      }, START);
+    };
+    // Eigene Bedienung: Durchlauf stoppen, ab jetzt Texte fuer Screenreader ansagen
+    var take = function take() {
+      run++;
+      if (live) live.setAttribute('aria-live', 'polite');
+    };
+    // Finger haelt die Kapsel: sie folgt ihm, beim Loslassen rastet sie ein
+    reg.addEventListener('pointerdown', function (e) {
+      take();
+      held = true;
+      moved = false;
+      downX = e.clientX;
+    });
+    reg.addEventListener('pointermove', function (e) {
+      if (held && Math.abs(e.clientX - downX) > 4) moved = true;
+    });
+    reg.addEventListener('input', function () {
+      var v = +reg.value;
+      knob.to(moved ? v : Math.round(v), moved);
+      go(Math.round(v));
+    });
+    var drop = function drop() {
+      if (!held) return;
+      held = moved = false;
+      var n = Math.round(+reg.value);
+      reg.value = n;
+      knob.to(n);
+      go(n);
+    };
+    window.addEventListener('pointerup', drop);
+    window.addEventListener('pointercancel', drop);
+    reg.addEventListener('keydown', function (e) {
+      var d = {
+        ArrowRight: 1,
+        ArrowUp: 1,
+        ArrowLeft: -1,
+        ArrowDown: -1
+      }[e.key];
+      if (d) {
+        e.preventDefault();
+        take();
+        go(Math.max(0, Math.min(4, last + d)));
+      }
+    });
+    new ResizeObserver(function () {
+      rail.style.setProperty('--tw', rail.clientWidth / 5 + 'px');
+      knob.size();
+    }).observe(rail);
+
+    /* ---------- Dose, Saft und Spritzer auf Canvas ---------- */
+    var sea = (function () {
+      var cv = qs('canvas', stage),
+        c = cv.getContext('2d'),
+        STEP = 8;
+      var W = 0,
+        H = 0,
+        dpr = 1,
+        h = [],
+        v = [],
+        level = 0,
+        raf = 0,
+        vis = true,
+        t0 = 0,
+        drops = [],
+        bubbles = [],
+        fruit = [],
+        can = null,
+        tex = {},
+        t = 0;
+      var has = function has(k) {
+          return root.classList.contains(k);
+        },
+        small = function small() {
+          return W < 600;
+        };
+      var mid = function mid() {
+        return W * (small() ? 0.5 : 0.45);
+      }; // Luecke zwischen den beiden Woertern
+      var goal = function goal() {
+        return has('is-bewegung') ? H * (small() ? 0.66 : 0.6) : H + 60;
+      };
+      // Etikett als Streifen, der um die Dose gewickelt wird
+      var label = function label(col) {
+        var k = document.createElement('canvas');
+        k.width = 1200;
+        k.height = 800;
+        var x = k.getContext('2d');
+        x.fillStyle = col ? '#eceef0' : '#e4e4e4';
+        x.fillRect(0, 0, 1200, 800);
+        x.fillStyle = col ? '#ff6a13' : '#8a8a8a';
+        x.beginPath();
+        x.moveTo(0, 800);
+        for (var i = 0; i <= 1200; i += 10)
+          x.lineTo(
+            i,
+            505 + 26 * Math.sin((i / 1200) * Math.PI * 6) + 12 * Math.sin((i / 1200) * Math.PI * 10)
+          );
+        x.lineTo(1200, 800);
+        x.fill();
+        x.textAlign = 'center';
+        [300, 900].forEach(function (m) {
+          x.fillStyle = col ? '#d9480a' : '#242424';
+          x.font = '262px "Anton ONE",Impact,sans-serif';
+          x.fillText('ONE', m, 372);
+          x.fillStyle = col ? '#fff' : '#eee';
+          x.font = '56px "Anton ONE",Impact,sans-serif';
+          x.fillText('ECHT ORANGE', m, 655);
+          x.font = '600 30px "Inter Var Mit Opsz",Arial,sans-serif';
+          x.fillText('330 ml', m, 708);
+        });
+        return k;
+      };
+      var size = function size() {
+        var r = stage.getBoundingClientRect();
+        if (r.width === W && r.height === H) return;
+        W = stage.clientWidth;
+        H = stage.clientHeight;
+        dpr = Math.min(devicePixelRatio || 1, 2);
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        h = Array(Math.ceil(W / STEP) + 2).fill(0);
+        v = h.map(function () {
+          return 0;
+        });
+        level = goal();
+        var n = small() ? 3 : 7;
+        fruit = Array.apply(null, Array(n)).map(function (_, i) {
+          var x = (i + 0.5) / n;
+          if (Math.abs(x - 0.45) < 0.12) x += x < 0.45 ? -0.08 : 0.1;
+          return {
+            x: x * W,
+            r: (small() ? 20 : 27) + ((i * 13) % 4) * 5,
+            a: i * 1.3,
+            ice: i % 2 === 1,
+            p: i * 2.1
+          };
+        });
+      };
+      var at = function at(x) {
+        var i = Math.max(0, Math.min(h.length - 2, x / STEP)),
+          k = i | 0;
+        return (
+          level +
+          h[k] +
+          (h[k + 1] - h[k]) * (i - k) +
+          Math.sin(x * 0.011 + t * 1.5) * 5 +
+          Math.sin(x * 0.023 - t * 1.1) * 3
+        );
+      };
+      var hit = function hit(x, power, w) {
+        for (var i = 0; i < h.length; i++) {
+          var q = (i * STEP - x) / w;
+          v[i] += power * (1 - q * q) * Math.exp(-q * q);
+        }
+      };
+      var splash = function splash(x, y, n, p) {
+        for (var i = 0; i < n; i++) {
+          var a = -Math.PI / 2 + (Math.random() - 0.5) * 1.9,
+            s = p * (0.35 + Math.random());
+          drops.push({
+            x: x + (Math.random() - 0.5) * can.r * 1.7,
+            y: y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            r: 2.5 + Math.random() * Math.random() * 13
+          });
+        }
+      };
+      var enter = function enter() {
+        var hh = H * (small() ? 0.66 : 0.76);
+        can = {
+          x: mid(),
+          y: -hh * 0.8,
+          vy: 0,
+          hh: hh,
+          r: hh * 0.2,
+          a: -0.42,
+          va: 0,
+          rot: -3.6,
+          vr: 4.4,
+          wet: false
+        };
+      };
+      var waterPath = function waterPath(off) {
+        c.beginPath();
+        c.moveTo(0, H);
+        for (var x = 0; x <= W + STEP; x += STEP) c.lineTo(x, at(x) + off);
+        c.lineTo(W, H);
+        c.closePath();
+      };
+      var drawCan = function drawCan() {
+        var r = can.r,
+          hh = can.hh,
+          T = tex[has('is-design') ? 'c' : 'g'],
+          top = -hh / 2,
+          b0 = top + hh * 0.078,
+          bh = hh * 0.86,
+          k = r * 0.17;
+        c.save();
+        c.translate(can.x, can.y);
+        c.rotate(can.a);
+        var metal = c.createLinearGradient(-r, 0, r, 0);
+        [
+          [0, '#5d6063'],
+          [0.12, '#c9ccce'],
+          [0.27, '#fff'],
+          [0.42, '#aeb2b5'],
+          [0.62, '#e9ebec'],
+          [0.84, '#8f9396'],
+          [1, '#4b4e51']
+        ].forEach(function (s) {
+          return metal.addColorStop(s[0], s[1]);
+        });
+        // Boden und Schulter
+        c.fillStyle = metal;
+        c.beginPath();
+        c.moveTo(-r, b0 + bh);
+        c.quadraticCurveTo(-r * 0.96, top + hh * 0.975, -r * 0.8, top + hh * 0.975);
+        c.quadraticCurveTo(0, top + hh * 0.975 + k * 1.1, r * 0.8, top + hh * 0.975);
+        c.quadraticCurveTo(r * 0.96, top + hh * 0.975, r, b0 + bh);
+        c.quadraticCurveTo(0, b0 + bh + k * 2, -r, b0 + bh);
+        c.fill();
+        c.beginPath();
+        c.moveTo(-r * 0.87, top + hh * 0.03);
+        c.quadraticCurveTo(-r * 0.9, top + hh * 0.055, -r, b0 + 2);
+        c.quadraticCurveTo(0, b0 + k * 2 + 3, r, b0 + 2);
+        c.quadraticCurveTo(r * 0.9, top + hh * 0.055, r * 0.87, top + hh * 0.03);
+        c.fill();
+        // Etikett spaltenweise um den Zylinder legen
+        var st = 1.5;
+        for (var x = -r; x < r; x += st) {
+          var q = Math.asin(Math.max(-1, Math.min(1, (x + st / 2) / r))),
+            u = ((((q + can.rot) / (2 * Math.PI)) % 1) + 1) % 1,
+            y = Math.cos(q) * k;
+          c.drawImage(T, Math.min(1196, u * 1200), 0, 3, 800, x, b0 + y, st + 0.7, bh);
+        }
+        // Licht auf der Rundung
+        var g = c.createLinearGradient(-r, 0, r, 0);
+        [
+          [0, '#000b'],
+          [0.1, '#0005'],
+          [0.2, '#fff2'],
+          [0.27, '#ffffffc4'],
+          [0.35, '#fff2'],
+          [0.55, '#0000'],
+          [0.8, '#0003'],
+          [0.93, '#0006'],
+          [0.97, '#fff4'],
+          [1, '#0009']
+        ].forEach(function (s) {
+          return g.addColorStop(s[0], s[1]);
+        });
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(-r, b0);
+        c.quadraticCurveTo(0, b0 + k * 2, r, b0);
+        c.lineTo(r, b0 + bh);
+        c.quadraticCurveTo(0, b0 + bh + k * 2, -r, b0 + bh);
+        c.fill();
+        // Deckel mit Lasche
+        var ly = top + hh * 0.03,
+          E = function E(rx, ry, y, f) {
+            c.fillStyle = f;
+            c.beginPath();
+            c.ellipse(0, y, rx, ry, 0, 0, 7);
+            c.fill();
+          };
+        E(r * 0.87, k * 0.95, ly, metal);
+        var lid = c.createLinearGradient(-r, ly - k, r, ly + k);
+        lid.addColorStop(0, '#75797c');
+        lid.addColorStop(0.5, '#e6e8e9');
+        lid.addColorStop(1, '#85898c');
+        E(r * 0.79, k * 0.76, ly + 1, '#4e5154');
+        E(r * 0.77, k * 0.7, ly + 2.5, lid);
+        E(r * 0.2, k * 0.24, ly + k * 0.1, '#6a6e71');
+        E(r * 0.17, k * 0.17, ly + k * 0.04, '#f4f5f5');
+        c.restore();
+      };
+      var drawFruit = function drawFruit(f) {
+        var y = at(f.x),
+          s = (at(f.x + 14) - at(f.x - 14)) / 28,
+          col = has('is-design');
+        c.save();
+        c.translate(f.x, y + f.r * (f.ice ? 0.05 : 0.1));
+        c.rotate(f.a + Math.atan(s));
+        if (f.ice) {
+          var g = c.createLinearGradient(-f.r, -f.r, f.r, f.r);
+          g.addColorStop(0, '#ffffffe0');
+          g.addColorStop(0.5, '#ffffff55');
+          g.addColorStop(1, '#ffffffa8');
+          c.fillStyle = g;
+          c.strokeStyle = '#ffffffd0';
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.roundRect(-f.r * 0.8, -f.r * 0.8, f.r * 1.6, f.r * 1.6, f.r * 0.32);
+          c.fill();
+          c.stroke();
+          c.strokeStyle = '#ffffff80';
+          c.beginPath();
+          c.roundRect(-f.r * 0.45, -f.r * 0.45, f.r * 0.95, f.r * 0.95, f.r * 0.2);
+          c.stroke();
+        } else {
+          var R = f.r,
+            E = function E(q, x) {
+              c.fillStyle = x;
+              c.beginPath();
+              c.arc(0, 0, q, 0, 7);
+              c.fill();
+            };
+          E(R, col ? '#f25a05' : '#555');
+          E(R * 0.89, col ? '#ffe6c4' : '#ddd');
+          c.fillStyle = col ? '#ff8a1f' : '#999';
+          for (var i = 0; i < 9; i++) {
+            var a = (i / 9) * 2 * Math.PI;
+            c.beginPath();
+            c.moveTo(Math.cos(a + 0.35) * R * 0.1, Math.sin(a + 0.35) * R * 0.1);
+            c.arc(0, 0, R * 0.79, a + 0.06, a + 0.64);
+            c.closePath();
+            c.fill();
+          }
+        }
+        c.restore();
+      };
+      var step = function step(dt) {
+        t += dt;
+        var G = goal();
+        level += (G - level) * Math.min(1, dt * (has('is-bewegung') ? 2.6 : 3.4));
+        for (var s = 0; s < 2; s++) {
+          for (var i = 0; i < h.length; i++) {
+            v[i] +=
+              ((-h[i] * 26 +
+                ((i ? h[i - 1] : h[i]) + (i < h.length - 1 ? h[i + 1] : h[i]) - 2 * h[i]) * 820) *
+                dt) /
+              2;
+            v[i] *= 1 - (1.5 * dt) / 2;
+          }
+          for (var _i = 0; _i < h.length; _i++) h[_i] += (v[_i] * dt) / 2;
+        }
+        // Dose faellt, sobald der Saft steht
+        if (has('is-bewegung') && !can && Math.abs(level - G) < H * 0.05) enter();
+        if (can) {
+          var y = at(can.x),
+            bottom = can.y + can.hh / 2,
+            deep = Math.max(0, Math.min(1, (bottom - y) / can.hh));
+          if (!has('is-bewegung')) can.vy -= H * 5 * dt;
+          else {
+            can.vy += H * (3.3 - deep * 8) * dt;
+            can.vy *= 1 - deep * 3.1 * dt;
+            if (!can.wet && bottom > y + 8) {
+              can.wet = true;
+              hit(can.x, H * 1.5, can.r * 1.5);
+              splash(can.x, y, small() ? 56 : 120, H * 1.45);
+              for (var _i2 = 0; _i2 < 34; _i2++)
+                bubbles.push({
+                  x: can.x + (Math.random() - 0.5) * can.r * 2.4,
+                  y: y + Math.random() * H * 0.32,
+                  r: 1.5 + Math.random() * 5,
+                  s: 30 + Math.random() * 60
+                });
+            }
+            if (can.wet) hit(can.x, -can.vy * dt * 0.9, can.r * 1.4);
+            can.va +=
+              (-(can.a - Math.sin(t * 1.1) * 0.045) * (can.wet ? 22 : 5) -
+                can.va * (can.wet ? 3 : 0)) *
+              dt;
+            can.a += can.va * dt;
+            // Dreht aus, bis das Logo vorn steht
+            var face = Math.PI / 2;
+            can.vr += can.wet ? (-(can.rot - face) * 9 - can.vr * 3.6) * dt : 0;
+            can.rot += can.vr * dt;
+          }
+          can.y += can.vy * dt;
+          if (!has('is-bewegung') && can.y < -can.hh) can = null;
+        }
+        drops = drops.filter(function (d) {
+          d.vy += H * 3.1 * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.vy > 0 && d.y > at(d.x)) {
+            hit(d.x, d.r * 7, 14);
+            return false;
+          }
+          return d.y < H + 20;
+        });
+        bubbles = bubbles.filter(function (b) {
+          b.y -= b.s * dt;
+          b.x += Math.sin(t * 4 + b.r) * 0.4;
+          return b.y > at(b.x) + 3;
+        });
+        if (has('is-bewegung') && Math.random() < dt * 5)
+          bubbles.push({
+            x: Math.random() * W,
+            y: H,
+            r: 1 + Math.random() * 3,
+            s: 25 + Math.random() * 40
+          });
+        fruit.forEach(function (f) {
+          f.a += Math.sin(t * 0.8 + f.p) * 0.0025 + (at(f.x + 14) - at(f.x - 14)) * 0.0006;
+          f.x += Math.sin(t * 0.5 + f.p) * 0.12;
+        });
+      };
+      var draw = function draw() {
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.clearRect(0, 0, W, H);
+        // Auf die Seitenflaeche beschneiden
+        c.save();
+        c.beginPath();
+        c.roundRect(0, 0, W, H, small() ? 18 : 22);
+        c.clip();
+        var col = has('is-design'),
+          mk = function mk(a, b) {
+            var g = c.createLinearGradient(0, level - 20, 0, H);
+            g.addColorStop(0, a);
+            g.addColorStop(1, b);
+            return g;
+          };
+        if (level < H + 50) {
+          waterPath(-9);
+          c.fillStyle = col ? '#ffa04d' : '#b5b5b5';
+          c.fill();
+        }
+        if (can) drawCan();
+        if (level < H + 50) {
+          fruit.forEach(drawFruit);
+          waterPath(0);
+          c.fillStyle = col ? mk('#ff7a1ad0', '#e84a00f2') : mk('#8f8f8fd0', '#5e5e5ef2');
+          c.fill();
+          c.beginPath();
+          for (var x = 0; x <= W + STEP; x += STEP) c.lineTo(x, at(x));
+          c.strokeStyle = col ? '#ffd3a0' : '#e8e8e8';
+          c.lineWidth = 2.5;
+          c.stroke();
+          c.fillStyle = '#ffffff66';
+          bubbles.forEach(function (b) {
+            c.beginPath();
+            c.arc(b.x, b.y, b.r, 0, 7);
+            c.fill();
+          });
+        }
+        drops.forEach(function (d) {
+          var s = Math.min(1.9, 1 + Math.hypot(d.vx, d.vy) / (H * 2.2));
+          c.save();
+          c.translate(d.x, d.y);
+          c.rotate(Math.atan2(d.vy, d.vx));
+          c.fillStyle = col ? '#ff7414' : '#7d7d7d';
+          c.beginPath();
+          c.ellipse(0, 0, d.r * s, d.r / s, 0, 0, 7);
+          c.fill();
+          c.fillStyle = '#ffffff90';
+          c.beginPath();
+          c.arc(d.r * 0.2, (-d.r * 0.3) / s, d.r * 0.22, 0, 7);
+          c.fill();
+          c.restore();
+        });
+        c.restore();
+      };
+      var _loop = function loop(n) {
+        var dt = Math.min(0.032, (n - t0) / 1000 || 0.016);
+        t0 = n;
+        step(dt);
+        draw();
+        raf =
+          vis && (has('is-bewegung') || can || level < H + 45 || drops.length)
+            ? requestAnimationFrame(_loop)
+            : 0;
+        if (!raf) draw();
+      };
+      var sync = function sync() {
+        size();
+        if (REDUCE && has('is-bewegung')) {
+          level = goal();
+          enter();
+          can.y = level - can.hh * 0.06;
+          can.a = 0;
+          can.rot = Math.PI / 2;
+          can.wet = true;
+          draw();
+          return;
+        }
+        if (!raf && vis) {
+          t0 = performance.now();
+          raf = requestAnimationFrame(_loop);
+        }
+      };
+      var make = function make() {
+        tex = {
+          c: label(true),
+          g: label(false)
+        };
+      };
+      make();
+      new ResizeObserver(function () {
+        size();
+        if (can) can.x = mid();
+        sync();
+      }).observe(stage);
+      new IntersectionObserver(function (e) {
+        vis = e[0].isIntersecting;
+        if (vis) sync();
+      }).observe(stage);
+      // Die Maus macht Wellen
+      stage.addEventListener('pointermove', function (e) {
+        if (!has('is-bewegung')) return;
+        var r = stage.getBoundingClientRect(),
+          x = e.clientX - r.left,
+          y = e.clientY - r.top;
+        if (Math.abs(y - at(x)) < 70)
+          hit(x, Math.max(-60, Math.min(60, e.movementY * 7 + Math.abs(e.movementX) * 2)), 30);
+      });
+      return {
+        sync: sync,
+        font: function font() {
+          if (document.fonts) document.fonts.load('300px "Anton ONE"').then(make, function () {});
+        }
+      };
+    })();
+    go(0);
+    // Etikett-Schrift erst kurz vor der Section laden
+    var near = new IntersectionObserver(
+      function (e) {
+        if (e[0].isIntersecting) {
+          near.disconnect();
+          sea.font();
+        }
+      },
+      {
+        rootMargin: '600px 0px'
+      }
+    );
+    near.observe(stage);
+    var seen = new IntersectionObserver(
+      function (e) {
+        if (e[0].isIntersecting) {
+          seen.disconnect();
+          if (!run) play();
+        }
+      },
+      {
+        threshold: 0.55
+      }
+    );
+    seen.observe(stage);
   })();
 
   /* ===================================================================
