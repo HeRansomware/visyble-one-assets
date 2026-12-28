@@ -820,6 +820,9 @@
     /* ---------- Stellschrauben ---------- */
     var START = 1300; // ms: so lange steht das haessliche Template
     var HOLD = 2200; // ms pro Stufe im automatischen Durchlauf
+    var HINT_WAIT = 3200; // ms nach der letzten Stufe: erst faellt die Dose, dann zupft die Kapsel
+    var HINT_AGAIN = 7000; // ms bis zur einzigen Wiederholung
+    var HINT_PX = 13; // Ausschlag in px, unabhaengig von der Reglerbreite
     var KEY = ['', 'is-struktur', 'is-texte', 'is-design', 'is-bewegung'];
     var run = 0,
       last = -1,
@@ -836,7 +839,8 @@
     };
     var SNAPPY = spring(0.42, 0.15),
       FOLLOW = spring(0.16, 0.14),
-      SMOOTH = spring(0.34, 0);
+      SMOOTH = spring(0.34, 0),
+      HINT = spring(0.5, 0.1);
     var knob = (function () {
       var x = 0,
         v = 0,
@@ -890,6 +894,14 @@
             raf = requestAnimationFrame(_tick);
           }
         },
+        /* Stoss nach links, die Feder holt die Kapsel zurueck */ nudge: function nudge(f) {
+          mode = HINT;
+          v -= ((f * HINT_PX) / Math.max(1, seg)) * 30;
+          if (!raf) {
+            t0 = performance.now();
+            raf = requestAnimationFrame(_tick);
+          }
+        },
         size: function size() {
           seg = (rail.clientWidth - 6) / 5;
           paint();
@@ -916,6 +928,26 @@
       });
       sea.sync();
     };
+    // Hinweis "hier laesst sich ziehen": zweimal kurz zupfen, einmal wiederholt.
+    // Entfaellt, sobald jemand den Regler benutzt; wartet, bis er im Bild ist
+    var _hint = function hint(me, left) {
+      if (me !== run || held) return;
+      var b = rail.getBoundingClientRect();
+      if (b.top < 0 || b.bottom > window.innerHeight || document.hidden) {
+        setTimeout(function () {
+          return _hint(me, left);
+        }, 800);
+        return;
+      }
+      knob.nudge(1);
+      setTimeout(function () {
+        if (me === run) knob.nudge(0.6);
+      }, 480);
+      if (left > 1)
+        setTimeout(function () {
+          return _hint(me, left - 1);
+        }, HINT_AGAIN);
+    };
     // Automatischer Durchlauf, bricht ab, sobald jemand selbst schiebt
     var play = function play() {
       var me = ++run;
@@ -931,6 +963,10 @@
           setTimeout(function () {
             return _next(n + 1);
           }, HOLD);
+        else
+          setTimeout(function () {
+            return _hint(me, 2);
+          }, HINT_WAIT);
       };
       setTimeout(function () {
         return _next(1);
