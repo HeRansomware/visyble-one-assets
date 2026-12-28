@@ -8,3 +8,7 @@
 # Bilder: 1 Tag, danach im Hintergrund pruefen
 /:demo/img/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# Workflow-Galerie: Bilder werden in eine WebGL-Textur geladen, dafuer braucht es CORS
+/workflow/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=2592000

@@ -15,6 +15,7 @@
      40  WORKFLOW  Gemeinsame Basis
      41  WORKFLOW  Horizontaler Track (ab Desktop)
      42  WORKFLOW  Scroll Stack (ab Tablet)
+     43  WORKFLOW  Wave-Galerie (WebGL, CSS sticky)
      50  ABOUT     Titel-Stack + Wort-Reveal
      55  REFERENZEN Clip, Glas, Showcase (ohne Pin, CSS sticky)
      60  PRICING   Electric Border
@@ -1997,6 +1998,175 @@
     });
   })();
    
+  /* ===================================================================
+     43  WORKFLOW — WAVE-GALERIE (28.12.)
+     Fuenf Karten laufen beim Scrollen waagerecht durch, an beiden
+     Bildschirmraendern gehen sie durch fluessiges Glas (WebGL, zwei
+     Durchgaenge). Pin = CSS sticky, kein ScrollTrigger. Texte nativ im
+     Designer (wv-step-*), CSS im HtmlEmbed der Section, Bilder im Repo
+     unter workflow/. Ohne WebGL, bei reduzierter Bewegung oder in sehr
+     niedrigen Fenstern bleibt die schlichte Liste stehen.
+     Ohne [data-wv] auf der Seite passiert nichts. Bloecke 40-42 gehoeren
+     zur alten Section und koennen raus, sobald die neue live ist.
+     =================================================================== */
+  (function () {
+    /* ---------- Stellschrauben ---------- */
+    var STEP=.26,      // Scrollweg pro Schritt, Anteil der Fensterhoehe
+        GLAS=.145,     // Breite des Glases je Seite, Anteil der Bildschirmbreite (Referenz: ~14 %)
+        AUFZUG=.31,    // so viel hoeher wird die Karte am Bildschirmrand, beide Seiten gleich
+        FARBE=.022,    // Farbsaum, nur ein Hauch
+        SCHWUNG=.5;    // wie stark das Glas beim Scrollen schwappt
+    /* ---------- Inhalt: Texte stehen nativ im Designer (wv-step-*) ---------- */
+    var wv=document.querySelector('[data-wv]');if(!wv)return;
+    var q=function(s){return wv.querySelector(s)};
+    var P=[].slice.call(wv.querySelectorAll('.wv-step')),N=P.length;
+    var track=q('.wv-track'),band=q('.wv-band'),cv=q('canvas'),hit=q('.wv-hit');
+    if(!N||!track||!band||!cv||!hit)return;
+    var S=P.map(function(e){return {n:e.getAttribute('data-name')||'',m:e.getAttribute('data-meta')||'',t:e.querySelector('.wv-step-title').textContent.trim(),cta:!!e.querySelector('.wv-cta')}});
+    var FONT=getComputedStyle(q('h2')).fontFamily;
+    var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    var gl=still?null:cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true});
+
+    function ss(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
+    /* ---------- Motive: sichtbar werden ---------- */
+    // Ein Laden am Abend: erst unscharfes Licht, mit jedem Schritt klarer (selbst gerendert)
+    var BASIS='https://assets.visybleone.de/workflow/',BILD=[];
+    for(var bi=0;bi<N;bi++)BILD.push(new Image());
+    function laden(){BILD.forEach(function(m,i){m.crossOrigin='anonymous';m.onload=function(){if(!flach&&cell&&gl)neu(i)};m.src=BASIS+(i+1)+'.webp?v=1'})}
+    function neu(i){malen(i);zeichne()}
+    function motiv(c,i,w,h){
+     var m=BILD[i];c.fillStyle='#1b1a18';c.fillRect(0,0,w,h);if(!m.naturalWidth)return;
+     // fuellend zuschneiden, oben anlegen, damit das Schild im Bild bleibt
+     var g=Math.max(w/m.naturalWidth,h/m.naturalHeight),mw=m.naturalWidth*g,mh=m.naturalHeight*g;c.imageSmoothingQuality='high';c.drawImage(m,(w-mw)/2,(h-mh)*(S[i].cta?1:.12),mw,mh);
+     // unten leicht abdunkeln, damit der Titel ruhig steht
+     var v=c.createLinearGradient(0,h*.52,0,h*.8);v.addColorStop(0,'rgba(20,16,13,0)');v.addColorStop(.7,'rgba(20,16,13,'+(S[i].cta?.68:.5)+')');v.addColorStop(1,'rgba(20,16,13,'+(S[i].cta?.68:.5)+')');c.fillStyle=v;c.fillRect(0,h*.5,w,h*.5)}
+
+    /* ---------- WebGL in zwei Schritten: 1. Karten flach zeichnen, 2. durch das Glas ansehen ----------
+       Aufbau (Szene -> Linse mit Farbsaum) nach dem Flex Carousel von React Bits
+       (c) 2026 David Haz, MIT + Commons Clause; Glasform und Code hier eigenstaendig */
+    var pK,pG,uK={},uG={},fbo,szene,tex=[];
+    var W=0,H=0,dpr=1,cell=0,bh=0,ch=0,cw=0,mitte=0,TOP=46,BOT=38,UEB=46;
+    function programm(v,f,namen,u){var p=gl.createProgram();[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].forEach(function(t){var o=gl.createShader(t[0]);gl.shaderSource(o,t[1]);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)});
+     gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);namen.forEach(function(n){u[n]=gl.getUniformLocation(p,n)});return p}
+    function start(){
+     pK=programm('attribute vec2 a;uniform vec2 res;uniform vec4 box;varying vec2 uv;void main(){uv=a;vec2 p=box.xy+a*box.zw;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0.,1.);}',
+      'precision mediump float;varying vec2 uv;uniform sampler2D tx;uniform float on,cap,ruhe;void main(){vec4 c=texture2D(tx,uv);if(uv.y>cap)c*=on;else c.rgb*=mix(ruhe,1.,on);gl_FragColor=c;}',['res','box','on','cap','ruhe'],uK);
+     pG=programm('attribute vec2 a;void main(){gl_Position=vec4(a*2.-1.,0.,1.);}',[
+      'precision highp float;uniform sampler2D tx;uniform vec2 res;uniform float dpr,cy,bh,kh,glas,dehn,farbe,schwapp;',
+      // Wohin schaut man durch das Glas? p in px, t = Tiefe im Glas (0 innen, 1 Bildschirmrand)
+      'vec2 biege(vec2 p,float t,float s,float k){',
+      // links und rechts exakt gespiegelt; nur beim Scrollen schwappt das Glas kurz in Laufrichtung
+      ' float R=res.x*glas;vec2 d=vec2(p.x-(s>0.?res.x:0.),p.y-cy);',
+      ' d.y/=1.+(dehn+s*.16*schwapp)*t*t*k;d.x-=s*R*.20*t*t*(1.-t)*k;',
+      ' return vec2(s>0.?res.x:0.,cy)+d;}',
+      'vec4 lies(vec2 p){vec2 u=vec2(p.x/res.x,1.-p.y/res.y);if(u.y<0.||u.y>1.)return vec4(0.);return texture2D(tx,vec2(clamp(u.x,.001,.999),u.y));}',
+      'void main(){vec2 p=vec2(gl_FragCoord.x/dpr,res.y-gl_FragCoord.y/dpr);float s=p.x>res.x*.5?1.:-1.;',
+      ' float t=clamp(1.-(s>0.?res.x-p.x:p.x)/(res.x*glas),0.,1.);',
+      ' if(t<=0.){gl_FragColor=lies(p);return;}',
+      // Farbsaum: Rot, Gruen und Blau werden verschieden stark gebrochen
+      ' vec3 col=vec3(0.),g=vec3(0.);float al=0.;for(int i=0;i<5;i++){float q=(float(i)+.5)/5.;vec4 c=lies(biege(p,t,s,1.+(q-.5)*2.*farbe*(.4+t)));vec3 w=max(1.-abs(vec3(q)-vec3(.1,.5,.9))*2.6,0.);col+=c.rgb*w;g+=w;al+=c.a;}',
+      ' gl_FragColor=vec4(col/g,al/5.);}'].join('\n'),['res','dpr','cy','bh','kh','glas','dehn','farbe','schwapp'],uG);
+     pT=programm('attribute vec2 a;uniform vec2 res;uniform vec4 box;varying vec2 uv;void main(){uv=a;vec2 p=box.xy+a*box.zw;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0.,1.);}','precision mediump float;varying vec2 uv;uniform sampler2D tx;uniform float e;void main(){gl_FragColor=texture2D(tx,uv)*e;}',['res','box','e'],uT);
+     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
+     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+     szene=gl.createTexture();fbo=gl.createFramebuffer();
+     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true)}
+    /* ---------- Titel: im Canvas, hell auf dunklem Bild ---------- */
+    var pT,uT={},ttx=[],tt=[],ein=[];
+    function titel(i){
+     var g=W<768?Math.max(28,Math.min(44,W*.086)):Math.max(34,Math.min(72,W*.046)),max=W<768?cw*.94:W*.8,k=document.createElement('canvas'),c=k.getContext('2d'),f='300 '+g+'px '+FONT;
+     function stil(){c.font=f;if('letterSpacing' in c)c.letterSpacing=(-.04*g)+'px';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3f0ec'}
+     stil();var t=S[i].t,z=[t],w=c.measureText(t).width;
+     if(w>max){var a=t.split(' '),b=1e9;for(var n=1;n<a.length;n++){var o=a.slice(0,n).join(' '),u=a.slice(n).join(' '),m=Math.max(c.measureText(o).width,c.measureText(u).width);if(m<b){b=m;z=[o,u]}}w=b}
+     var B=Math.ceil(w+g*.6),h=Math.ceil(g*(z.length*1.04+.4));k.width=Math.ceil(B*dpr);k.height=Math.ceil(h*dpr);c.scale(dpr,dpr);stil();
+     z.forEach(function(x,n){c.fillText(x,B/2,h/2+(n-(z.length-1)/2)*g*1.04)});
+     if(!ttx[i])ttx[i]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,ttx[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,k);weich();tt[i]=[B,h]}
+    function titelZeichnen(){
+     gl.useProgram(pT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); // alle Bilder sind unten dunkel, daher schlicht hell
+     gl.uniform2f(uT.res,W,H);var y=mitte-bh/2+TOP+ch*.74;
+     for(var i=0;i<N;i++){var e=ein[i]||0;if(e<.004)continue;gl.bindTexture(gl.TEXTURE_2D,ttx[i]);gl.uniform4f(uT.box,Math.round((W-tt[i][0])/2),y-tt[i][1]/2+(i===akt?14*(1-e)*(1-e):0),tt[i][0],tt[i][1]);gl.uniform1f(uT.e,e);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
+    function weich(){[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(function(p){gl.texParameteri(gl.TEXTURE_2D,p[0],p[1])})}
+    // Runde Ecken auch fuer aeltere Safari ohne roundRect
+    function rund(c,x,y,w,h,r){if(c.roundRect)return c.roundRect(x,y,w,h,r);c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+    // Eine Zelle: Linie links mit Beschriftung oben, Karte, Unterschrift
+    function malen(i){
+     var k=document.createElement('canvas');k.width=Math.round((cell+2*UEB)*dpr);k.height=Math.round(bh*dpr);var c=k.getContext('2d');c.scale(dpr,dpr);c.translate(UEB,0);
+     c.font='500 13px '+FONT;c.fillStyle='#f3f0ec';c.textBaseline='middle';c.textAlign='center';
+     c.fillText(S[i].cta?'Los geht\u2019s':'Schritt '+(i+1),0,12);
+     c.fillStyle='#ffffff59';c.fillRect(-.5,28,1,bh-28-10);
+     var gx=(cell-cw)/2,m=document.createElement('canvas');m.width=Math.round(cw*dpr);m.height=Math.round(ch*dpr);motiv(m.getContext('2d'),i,m.width,m.height);
+     c.save();c.beginPath();rund(c,gx,TOP,cw,ch,20);c.clip();c.drawImage(m,gx,TOP,cw,ch);c.restore();
+     c.fillStyle='#a8a39d';c.textAlign='center';c.font='400 13px '+FONT;c.fillText(S[i].n+' \u00b7 '+S[i].m,gx+cw/2,TOP+ch+22);
+     if(!tex[i])tex[i]=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex[i]);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,k);
+     weich()}
+    var pos=0,ziel=0,vel=0,schw=0,schwV=0,akt=-1,raf=0,t0=0,step=220,flach=false,sicht=true,lastW=0;
+    function zeichne(){
+     // 1. flach in eine Textur
+     gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.useProgram(pK);
+     gl.uniform2f(uK.res,W,H);gl.uniform1f(uK.cap,(TOP+ch+6)/bh);
+     var z=Math.ceil(W/2/cell)+1,m=Math.round(pos);
+     for(var k=m-z;k<=m+z;k++){ // endlos: links von Schritt 1 stehen die letzten Karten
+      var i=((k%N)+N)%N;gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.uniform1f(uK.ruhe,S[i].cta?.55:.6); // helle Karte bleibt dunkel, bis sie dran ist
+      gl.uniform4f(uK.box,W/2+(k-pos-.5)*cell-UEB,mitte-bh/2,cell+2*UEB,bh);gl.uniform1f(uK.on,Math.max(0,1-Math.abs(k-pos)*1.6));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+     // 2. durch das Glas auf den Bildschirm
+     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);gl.useProgram(pG);gl.bindTexture(gl.TEXTURE_2D,szene);
+     gl.uniform2f(uG.res,W,H);gl.uniform1f(uG.dpr,dpr);gl.uniform1f(uG.cy,mitte-bh/2+TOP+ch/2);gl.uniform1f(uG.kh,ch);gl.uniform1f(uG.glas,W<768?.105:GLAS);gl.uniform1f(uG.dehn,AUFZUG);gl.uniform1f(uG.farbe,FARBE);
+     gl.uniform1f(uG.schwapp,schw);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);titelZeichnen()}
+    function set(n){if(n===akt)return;akt=n;P.forEach(function(e,i){e.classList.toggle('auf',i===n)})}
+    function lauf(now){
+     var dt=Math.min(.034,(now-t0)/1000||.016);t0=now;
+     var p=pos;pos+=(ziel-pos)*(1-Math.exp(-dt*9));                 // weich hinterher
+     var v=Math.max(-1,Math.min(1,(pos-p)/dt*.32*SCHWUNG));vel=v;
+     // Glas schwappt nach wie eine schwach gedaempfte Feder
+     schwV+=(110*(v-schw)-6.5*schwV)*dt;schw+=schwV*dt;
+     set(Math.max(0,Math.min(N-1,Math.round(pos))));
+     // Titelwechsel: alter schnell weg, neuer weich nach
+     var ruht=true;for(var i=0;i<N;i++){var z=i===akt?1:0,o=ein[i]||0;o+=(z-o)*(1-Math.exp(-dt*(z?6:18)));if(Math.abs(z-o)<.004)o=z;else ruht=false;ein[i]=o}
+     zeichne();
+     if(sicht&&(!ruht||Math.abs(ziel-pos)>.0006||Math.abs(schw)>.002||Math.abs(schwV)>.02))raf=requestAnimationFrame(lauf);else{raf=0;if(Math.abs(ziel-pos)<=.0006){pos=ziel;schw=schwV=0;zeichne()}}}
+    function los(){if(!raf&&!flach){t0=performance.now();raf=requestAnimationFrame(lauf)}}
+    // Scroll -> Position; um jeden Schritt ein kurzer Halt, damit man lesen kann
+    function lies(){if(flach)return;var x=Math.max(0,Math.min(1,-track.getBoundingClientRect().top/(4*step)))*(N-1),i=Math.floor(x);ziel=i+ss(.22,.78,x-i);los()}
+    function messen(){
+     wv.classList.add('is-wave');var pin=q('.wv-pin'),pc=getComputedStyle(pin),h=innerHeight,m=innerWidth<768;W=document.documentElement.clientWidth;
+     var kopf=q('.wv-head').offsetHeight,unten=0;P.forEach(function(e){unten=Math.max(unten,e.offsetHeight)});
+     var frei=h-parseFloat(pc.paddingTop)-parseFloat(pc.paddingBottom)-(m?48:18)-Math.max(20,Math.min(60,h*.055))*(m?0:1)-kopf-unten;
+     flach=!gl||frei<250;wv.classList.toggle('is-wave',!flach);if(flach)return;
+     bh=Math.min(m?430:590,frei);ch=bh-TOP-BOT;cw=Math.min(ch*(m?.86:.66),W*(m?.60:W<1100?.27:.18));if(!m){ch=Math.min(ch,cw/.66);bh=ch+TOP+BOT}cell=cw+(m?20:24);
+     band.style.setProperty('--band',bh+'px');
+     H=pin.clientHeight;mitte=band.offsetTop+bh/2;
+     dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(4.5e6/(W*H))); // Pixelbudget, damit das iPhone fluessig bleibt
+     cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+     gl.bindTexture(gl.TEXTURE_2D,szene);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cv.width,cv.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);weich();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,szene,0);
+     step=Math.round(Math.max(150,h*STEP));track.style.setProperty('--step',step+'px');
+     for(var i=0;i<N;i++){malen(i);titel(i)}lies();pos=ziel;set(Math.max(0,Math.min(N-1,Math.round(pos))));for(i=0;i<N;i++)ein[i]=i===akt?1:0;zeichne()}
+    // Scrollposition eines Schritts; laeuft ueber Lenis, sonst arbeiten zwei Scroller gegeneinander
+    function ort(n){return track.getBoundingClientRect().top+scrollY+4*step*n/(N-1)}
+    function geh(n){n=ort(Math.max(0,Math.min(N-1,n)));if(window.lenis)window.lenis.scrollTo(n,{duration:.8});else scrollTo({top:n,behavior:'smooth'})}
+    // Ziehen wie im Vorbild: bewegt den Scroll mit, beim Loslassen rastet es ein; Klick links/rechts blaettert
+    var zug=null,B=wv.querySelectorAll('.wv-hit button');
+    hit.addEventListener('pointerdown',function(e){if(e.button)return;zug={x:e.clientX,p:pos,w:0};});
+    addEventListener('pointermove',function(e){if(!zug)return;zug.w=e.clientX-zug.x;if(Math.abs(zug.w)<6)return;hit.classList.add('zieht');
+     var n=Math.max(0,Math.min(N-1,zug.p-zug.w/cell*1.1));if(window.lenis)window.lenis.scrollTo(ort(n),{immediate:true});else scrollTo(0,ort(n))});
+    function ende(){if(!zug)return;var w=zug.w;zug=null;hit.classList.remove('zieht');if(Math.abs(w)>=6)geh(Math.round(ziel))}
+    addEventListener('pointerup',ende);addEventListener('pointercancel',ende);
+    var gezogen=0;hit.addEventListener('pointerup',function(){gezogen=zug?Math.abs(zug.w):0},true);
+    [-1,1].forEach(function(d,i){B[i].addEventListener('click',function(){if(gezogen<6)geh(akt+d)})});
+    if(gl)try{start()}catch(e){gl=null;console.error(e)}
+    addEventListener('scroll',lies,{passive:true});
+    // Mobil aendert die URL-Leiste nur die Hoehe: dann nicht neu messen
+    addEventListener('resize',function(){if(innerWidth!==lastW||innerWidth>991){lastW=innerWidth;messen()}});
+    new IntersectionObserver(function(e){sicht=e[0].isIntersecting;if(sicht)lies()}).observe(wv);
+    // Bilder erst holen, wenn die Section naeher kommt
+    var nah=new IntersectionObserver(function(e){if(e[0].isIntersecting){nah.disconnect();laden()}},{rootMargin:'150% 0px'});nah.observe(wv);
+    // iOS nimmt Seiten im Hintergrund gern den WebGL-Kontext weg: danach neu aufbauen
+    cv.addEventListener('webglcontextlost',function(e){e.preventDefault();flach=true;cancelAnimationFrame(raf);raf=0});
+    cv.addEventListener('webglcontextrestored',function(){tex=[];ttx=[];start();messen()});
+    lastW=innerWidth;messen();onFonts(messen);
+  })();
+
   /* ===================================================================
      50  ABOUT — TITEL-STACK + WORT-REVEAL
      Drei Titel liegen uebereinander in grid-area 1/1 und kippen
