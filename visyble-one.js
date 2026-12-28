@@ -909,9 +909,56 @@
         }
       };
     })();
+    /* Wechsel zwischen zwei Stufen (28.12.): nichts wandert mehr. Vom alten
+       Zustand bleibt eine Kopie ("Geist") ueber der Buehne liegen und blendet
+       weich aus, darunter steht der neue schon fertig. Text und Balken gehen
+       erst weg, dann kommen die neuen (CSS: ART-Klassen im Regler-Embed).
+         art-a  Template <-> Rest: alle Teile
+         art-b  Struktur <-> Rest: Balken gegen Text, Button bleibt stehen
+         art-c  Texte <-> Design: nur die zwei grossen Woerter
+       Design <-> Bewegung braucht keine Blende, da bewegt sich nur der Saft. */
+    var geist = null,
+      geistWeg = 0;
+    var blende = function blende(von, nach) {
+      if (geist) geist.remove();
+      geist = null;
+      clearTimeout(geistWeg);
+      root.classList.remove('art-a', 'art-b', 'art-c');
+      var tief = Math.min(von, nach);
+      if (REDUCE || von < 0 || tief > 2) return;
+      var art = 'art-' + 'abc'.charAt(tief),
+        r = stage.getBoundingClientRect(),
+        bild = stage.cloneNode(true),
+        leer = qs('canvas', bild),
+        echt = qs('canvas', stage);
+      geist = document.createElement('div');
+      geist.className = root.className + ' svc-geist ' + art;
+      geist.setAttribute('aria-hidden', 'true');
+      bild.style.width = r.width + 'px';
+      bild.style.height = r.height + 'px';
+      geist.style.width = r.width + 'px';
+      if (von === 4 && echt && echt.width) {
+        leer.width = echt.width;
+        leer.height = echt.height;
+        leer.getContext('2d').drawImage(echt, 0, 0);
+      } else if (leer) leer.remove();
+      geist.appendChild(bild);
+      root.parentNode.insertBefore(geist, root);
+      var g = geist.getBoundingClientRect();
+      geist.style.left = r.left - g.left + 'px';
+      geist.style.top = r.top - g.top + 'px';
+      void root.offsetWidth; // Animation auch bei gleicher Art neu starten
+      root.classList.add(art);
+      geistWeg = setTimeout(function () {
+        if (geist) geist.remove();
+        geist = null;
+        root.classList.remove(art);
+      }, 1100);
+    };
     // Stufe n setzen: jede Stufe enthaelt alle davor
     var go = function go(n) {
       if (n === last) return;
+      blende(last, n);
       last = n;
       if (!held) {
         reg.value = n;
