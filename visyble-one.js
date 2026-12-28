@@ -821,7 +821,7 @@
     var START = 1300; // ms: so lange steht das haessliche Template
     var HOLD = 2200; // ms pro Stufe im automatischen Durchlauf
     var HINT_WAIT = 3200; // ms nach der letzten Stufe: erst faellt die Dose, dann zupft die Kapsel
-    var HINT_AGAIN = 7000; // ms bis zur einzigen Wiederholung
+    var HINT_EVERY = 3000; // ms von Zupfer zu Zupfer, laeuft bis jemand den Regler benutzt
     var HINT_PX = 13; // Ausschlag in px, unabhaengig von der Reglerbreite
     var KEY = ['', 'is-struktur', 'is-texte', 'is-design', 'is-bewegung'];
     var run = 0,
@@ -928,14 +928,14 @@
       });
       sea.sync();
     };
-    // Hinweis "hier laesst sich ziehen": zweimal kurz zupfen, einmal wiederholt.
+    // Hinweis "hier laesst sich ziehen": zweimal kurz zupfen, alle HINT_EVERY ms.
     // Entfaellt, sobald jemand den Regler benutzt; wartet, bis er im Bild ist
-    var _hint = function hint(me, left) {
+    var _hint = function hint(me) {
       if (me !== run || held) return;
       var b = rail.getBoundingClientRect();
       if (b.top < 0 || b.bottom > window.innerHeight || document.hidden) {
         setTimeout(function () {
-          return _hint(me, left);
+          return _hint(me);
         }, 800);
         return;
       }
@@ -943,10 +943,9 @@
       setTimeout(function () {
         if (me === run) knob.nudge(0.6);
       }, 480);
-      if (left > 1)
-        setTimeout(function () {
-          return _hint(me, left - 1);
-        }, HINT_AGAIN);
+      setTimeout(function () {
+        return _hint(me);
+      }, HINT_EVERY);
     };
     // Automatischer Durchlauf, bricht ab, sobald jemand selbst schiebt
     var play = function play() {
@@ -965,7 +964,7 @@
           }, HOLD);
         else
           setTimeout(function () {
-            return _hint(me, 2);
+            return _hint(me);
           }, HINT_WAIT);
       };
       setTimeout(function () {
